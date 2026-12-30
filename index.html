@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fletchwind archery</title>
-<meta name="claude:search" content="A 3D open-world archery adventure game played in the browser. You learn the bow from a friendly village master on fixed, sliding and flying targets, then roam an island, take monster and dragon hunts from villagers for coins, and buy better bows and arrows. Design your own archer, tame and ride horses, explore caves with a headlamp, sleep in your cottage, buy armour and healing potions, and watch out after dark. Soft cel-shaded hills, sea, snow peak and volcano. Similar to open-air fantasy adventure games with climbing, gliding and a stamina ring.">
+<meta name="claude:search" content="A 3D open-world archery adventure game played in the browser. You learn the bow from a friendly village master on fixed, sliding and flying targets, then roam an island, take monster and dragon hunts from villagers for coins, and buy better bows and arrows. Design your own archer, tame and ride horses, explore caves with a headlamp, sleep in your cottage, buy armour and healing potions, cook meals from recipe books, grow food in your garden, and watch out after dark. Soft cel-shaded hills, sea, snow peak and volcano. Similar to open-air fantasy adventure games with climbing, gliding and a stamina ring.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Marcellus&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -16,6 +16,7 @@
     <div id="hearts" aria-label="Health"></div>
     <div id="purse"><i class="coin"></i><b id="coins">0</b><span id="def" hidden><svg viewBox="0 0 24 24" aria-label="Armour"><path d="M12 1 3 5v7c0 6 4 9 9 11 5-2 9-5 9-11V5z" fill="#a9c4cc"/></svg><b id="defT"></b></span></div>
     <div id="clock"><i></i><span id="clockT"></span></div>
+    <div id="buff" hidden></div>
   </div>
   <div id="corner">
     <canvas id="mini" width="300" height="300" aria-label="Minimap"></canvas>
@@ -38,7 +39,7 @@
 <div id="touch">
   <div id="stick"><i></i></div>
   <button id="tDraw">Draw</button><button id="tJump">Jump</button><button id="tDodge">Dodge</button>
-  <button id="tDrink">Potion</button><button id="tLamp">Lamp</button><button id="tHorse">Horse</button>
+  <button id="tDrink">Potion</button><button id="tLamp">Lamp</button><button id="tHorse">Horse</button><button id="tFood">Food</button>
   <button id="tMap">Map</button><button id="tPause">Menu</button>
 </div>
 
@@ -100,6 +101,7 @@
 <script src="js/foes.js"></script>
 <script src="js/caves.js"></script>
 <script src="js/life.js"></script>
+<script src="js/food.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

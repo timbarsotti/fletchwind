@@ -41,6 +41,8 @@ const CAVES = [
 ];
 const APPLES = [[44, 38], [52, 48], [-58, 30], [-40, 50], [85, 70], [-30, 60], [22, 70], [62, -40], [-20, -70], [140, 60]];
 const HOME = { x: 23, z: 33, r: Math.atan2(-23, -33) };
+const GARDEN = { r: HOME.r, hw: 4.6, hd: 2.8, x: HOME.x + 8.9 * Math.cos(HOME.r), z: HOME.z - 8.9 * Math.sin(HOME.r) };
+const inGarden = (x, z, m = 0) => { const dx = x - GARDEN.x, dz = z - GARDEN.z, c = Math.cos(GARDEN.r), s = Math.sin(GARDEN.r); return Math.abs(dx * c - dz * s) < GARDEN.hw + m && Math.abs(dx * s + dz * c) < GARDEN.hd + m; };
 let inside = null; // the cave or room the player is in, or null outdoors
 const FLAT = [[0, 0, 60, 88, 10], [58, 6, 30, 54, 10], [-105, 80, 30, 52, 12], [115, 100, 32, 58, 9], [-155, -55, 26, 48, 17], [105, -120, 26, 38, 7], [-20, 166, 17, 34, 2.2], [-130, -225, 29, 46, 84], [215, -190, 34, 48, 42]];
 const ROADS = [
@@ -178,7 +180,7 @@ let heightTex, colorTex;
     mixIn(snow, smooth(34, 46, h + n * 12) * smooth(135, 100, dS) * smooth(.5, .72, ny));
     mixIn(dirt, smooth(4.2, 1.9, ROAD[q] + n2 * 1.3) * (dV < 90 || dS < 70 ? .35 : .9));
     if (Math.hypot(x, z) < 10) mixIn(dirt, .8);
-    COL.set([c.r, c.g, c.b], q * 3); DENS[q] = den * (Math.hypot(x, z) < 46 ? .64 : 1) * smooth(1.8, 3, h);
+    COL.set([c.r, c.g, c.b], q * 3); DENS[q] = inGarden(x, z, .8) ? 0 : den * (Math.hypot(x, z) < 46 ? .64 : 1) * smooth(1.8, 3, h);
   }
   for (let j = 0, o = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) { const a = j * N1 + i, b = a + 1, d = a + N1, e = d + 1; idx.set([a, d, b, b, d, e], o); o += 6; }
   // tiles let the renderer skip ground that is behind the camera
@@ -283,7 +285,7 @@ const outside = (x, z, m) => Object.values(PLACES).every(p => Math.hypot(x - p.x
   const oak = [[], []], pine = [], dead = [], rocks = [], flowers = [[], [], []], bushes = [], shroom = [];
   for (let k = 0; k < 6500; k++) {
     const x = (srand() - .5) * 700, z = (srand() - .5) * 700, h = heightAt(x, z), [sx, sz] = slopeAt(x, z), sl = Math.hypot(sx, sz), road = grid(ROAD, x, z), f = fbm(x * .014 + 80, z * .014, 3), r = srand(), sc = .8 + srand() * .6, it = [x, h - .12, z, sc, srand() * TAU];
-    if (h < 2.6 || road < 5) continue;
+    if (h < 2.6 || road < 5 || inGarden(x, z, 1) || Math.hypot(x - 17, z + 3) < 5.5) continue;
     const dV = Math.hypot(x - 215, z + 190), dS = Math.hypot(x + 130, z + 225), out = outside(x, z, 0);
     if (r < .035 && out) { rocks.push([x, h - .1, z, .5 + srand() * 1.6, it[4]]); addCircle(x, z, rocks.at(-1)[3] * .85, rocks.at(-1)[3] * 1.1); continue; }
     if (sl > .75) continue;
@@ -326,7 +328,7 @@ function house(x, z, rot, w, d, roof, wall = '#f1e3c4') {
   const f = []; for (let z = -20; z <= 32; z += 3.25) f.push(part(box(.16, 1.1, .16), '#8a6038', [0, .55, z])); f.push(part(box(.08, .12, 52), '#a87747', [0, .9, 6]), part(box(.08, .12, 52), '#a87747', [0, .5, 6])); place(mesh(f), 32, 0); addBox(32, 6, .15, 26, 0, 1.1); boxes.at(-1).soft = true;
   place(mesh([part(cyl(.45, .4, 1, 10), '#94613a', [0, .5, 0]), part(cyl(.47, .47, .08, 10), '#5b5b5b', [0, .8, 0]), ...[0, 1, 2, 3, 4].map(i => part(cyl(.02, .02, .9, 4), '#e9d8a6', [Math.cos(i * 1.3) * .2, 1.2, Math.sin(i * 1.3) * .2], [Math.sin(i) * .15, 0, .1]))]), 29.5, 10.5); addCircle(29.5, 10.5, .5, 1);
   const hay = () => mesh([part(cyl(.8, .8, 1.3, 12), '#dcb653', [0, .8, 0], [0, 0, Math.PI / 2]), part(cyl(.82, .82, .1, 12), '#b98e35', [.3, .8, 0], [0, 0, Math.PI / 2])]);
-  for (const [x, z, r] of [[76, -12, .3], [78, 22, 1.2], [80, 4, 0], [-88, 70, 1], [-118, 95, .3], [-95, 100, 2], [128, 82, .5], [14, 40, .7]]) { place(hay(), x, z, r); addCircle(x, z, .9, 1.6); }
+  for (const [x, z, r] of [[76, -12, .3], [78, 22, 1.2], [80, 4, 0], [-88, 70, 1], [-118, 95, .3], [-95, 100, 2], [128, 82, .5], [2, 47, .7]]) { place(hay(), x, z, r); addCircle(x, z, .9, 1.6); }
   // lamps and bunting
   for (const [x, z] of [[8, 9], [-9, 8], [-8, -8], [7, -20], [6, 30], [-30, 14], [-24, -14]]) { place(mesh([part(cyl(.07, .1, 2.8, 6), '#4a4038', [0, 1.4, 0]), part(cone(.32, .3, 6), '#4a4038', [0, 3.15, 0])]), x, z); const l = new THREE.Mesh(ball(.2, 0), glowMat); place(l, x, z, 0, 2.9); addCircle(x, z, .15, 3); }
   // windmill

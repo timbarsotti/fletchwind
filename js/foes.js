@@ -19,7 +19,7 @@ const FX = (function () {
 })();
 
 // ---------- arrows ----------
-function looseArrow(kind, from, dir, bow, power) { const m = arrowMesh(kind); m.position.copy(from); scene.add(m); arrows.push({ m, kind, vel: dir.clone().multiplyScalar(launchSpeed(bow, power)), dmg: bow.dmg * (.3 + .7 * power), full: power > .97, life: 6, stuck: 0 }); if (arrows.length > 90) { arrows[0].m.removeFromParent(); arrows.shift(); } }
+function looseArrow(kind, from, dir, bow, power) { const m = arrowMesh(kind); m.position.copy(from); scene.add(m); arrows.push({ m, kind, vel: dir.clone().multiplyScalar(launchSpeed(bow, power)), dmg: bow.dmg * (.3 + .7 * power) * (buffOn('strong') ? 1.25 : 1), full: power > .97, life: 6, stuck: 0 }); if (arrows.length > 90) { arrows[0].m.removeFromParent(); arrows.shift(); } }
 function segSphere(a, d, len, c, r) { _c.subVectors(c, a); const t = clamp(_c.dot(d), 0, len); return _c.addScaledVector(d, -t).lengthSq() <= r * r ? t : -1; }
 function castFoes(a, d, len, slack = 0) { // nearest monster part along a segment
   let best = null, bt = 1e9;

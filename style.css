@@ -46,7 +46,7 @@ kbd{font:700 14px/1 'Alegreya Sans',sans-serif;background:rgba(255,255,255,.92);
 #way i{display:block;width:15px;height:15px;margin:0 auto 3px;background:var(--gold);transform:rotate(45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,30,40,.6)}
 #place{position:absolute;left:0;right:0;top:21%;text-align:center;opacity:0;transition:opacity .9s;padding:0 16px}
 #place.on{opacity:1}#placeN{display:block;font-size:clamp(32px,5vw,52px);line-height:1.05}#placeS{font-size:19px}
-#toasts{position:absolute;left:max(18px,env(safe-area-inset-left));top:150px;display:grid;gap:7px;justify-items:start;max-width:min(330px,60vw)}
+#toasts{position:absolute;left:max(18px,env(safe-area-inset-left));top:174px;display:grid;gap:7px;justify-items:start;max-width:min(330px,60vw)}
 #toasts div{background:var(--panel);border-radius:9px;padding:7px 13px;font-size:16px;line-height:1.3;text-shadow:none;animation:in .25s}
 @keyframes in{from{transform:translateX(-20px);opacity:0}}
 #pops b{position:absolute;left:0;top:0;font-size:22px;font-weight:800;will-change:transform}
@@ -61,6 +61,8 @@ kbd{font:700 14px/1 'Alegreya Sans',sans-serif;background:rgba(255,255,255,.92);
 #clock{display:flex;align-items:center;gap:7px;margin-top:4px;font-weight:700;font-variant-numeric:tabular-nums}
 #clock i{width:15px;height:15px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(255,210,87,.3)}
 #clock.night i{background:none;box-shadow:inset 5px -2px 0 0 #dfe9ff}
+#buff{margin-top:5px;font-weight:700;color:var(--leaf);font-variant-numeric:tabular-nums}
+#shopL .have{color:var(--leaf)}#shopL .lack{color:#ff9b8f}
 #promptH{padding-left:10px;border-left:1px solid var(--line)}
 #bag{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 90px);display:flex;gap:7px}
 #bag span{display:grid;justify-items:center;width:58px;padding:6px 2px;border-radius:11px;background:rgba(10,38,44,.6);font-size:15px;line-height:1.1;position:relative;border:2px solid transparent}
@@ -124,9 +126,10 @@ body:not(.title) #start{display:none}
 #stick{position:fixed;left:24px;bottom:30px;width:126px;height:126px;border-radius:50%;background:rgba(10,42,48,.35);border:2px solid rgba(255,255,255,.35);touch-action:none}
 #stick i{position:absolute;left:37px;top:37px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.7)}
 #tDraw{right:22px;bottom:104px;width:88px;height:88px}#tJump{right:122px;bottom:98px;width:62px;height:62px}#tDodge{right:112px;bottom:172px;width:58px;height:58px}
-#tMap,#tPause{width:52px;height:52px;top:86px}#tMap{left:18px}#tPause{left:78px}#tDrink,#tLamp,#tHorse{width:56px;height:56px;font-size:13px!important;right:20px}#tDrink{bottom:204px}#tLamp{bottom:268px}#tHorse{bottom:332px}
-.touch #toasts{top:200px}.touch #tMap,.touch #tPause{top:128px}.touch #bag span:last-child{display:none}.touch #bag{right:auto;left:20px;bottom:176px}.touch .keys,.touch kbd{display:none}
+#tMap,#tPause{width:52px;height:52px;top:86px}#tMap{left:18px}#tPause{left:78px}#tDrink,#tLamp,#tHorse,#tFood{width:56px;height:56px;font-size:13px!important;right:20px}#tDrink{bottom:204px}#tLamp{bottom:268px}#tHorse{bottom:332px}#tFood{bottom:396px}
+.touch #toasts{top:284px}.touch #tMap,.touch #tPause{top:222px}.touch #bag span:last-child{display:none}.touch #bag{right:auto;left:20px;bottom:176px}.touch .keys,.touch kbd{display:none}
 @media(max-width:760px){#design{right:12px;left:12px;width:auto;top:auto;bottom:12px;transform:none;max-height:56%}#bag{bottom:84px}#bag span{width:46px}#bag svg{width:20px;height:20px}}
 @media(max-width:700px){#quiver span{width:46px;font-size:14px}#quiver svg{width:22px;height:22px}#boss{top:auto;bottom:260px;width:70vw}#goal{margin-left:-90px}.panel{padding:16px}.panel h2{font-size:26px}.item{grid-template-columns:38px minmax(0,1fr) auto}.item svg{width:38px;height:38px}#start p{font-size:18px}}
-@media(max-height:560px){#start .keys{display:none}}
+@media(max-height:560px){.touch #tDrink,.touch #tLamp,.touch #tHorse,.touch #tFood{bottom:20px;width:52px;height:52px}.touch #tDrink{right:278px}.touch #tLamp{right:334px}.touch #tHorse{right:390px}.touch #tFood{right:446px}#start .keys{display:none}
+.touch #corner{width:92px}.touch #goal{margin:6px 0 0 -150px}.touch #boss{top:16px;bottom:auto;width:36vw}.touch #tMap,.touch #tPause{top:16px;left:auto}.touch #tMap{right:182px}.touch #tPause{right:124px}.touch #tDodge{right:194px;bottom:98px}.touch #bag{left:172px;bottom:84px}.touch #toasts{top:84px;left:240px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

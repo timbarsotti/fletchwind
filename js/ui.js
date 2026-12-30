@@ -14,7 +14,7 @@ const icon = {
   stam: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="#8fe06a" stroke-width="7"/></svg>',
   brew: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 5h8v9l8 15a5 5 0 0 1-4 7H12a5 5 0 0 1-4-7l8-15z" fill="#dff3f0" opacity=".5"/><path d="M12 23h16l4 7a4 4 0 0 1-4 5H12a4 4 0 0 1-4-5z" fill="#ff7a8a"/></svg>'
 };
-const KEYS = [['W A S D', 'Move'], ['Mouse', 'Look'], ['Hold click', 'Draw, release to shoot'], ['Right click', 'Aim, or cancel a draw'], ['Shift', 'Sprint'], ['Space', 'Jump, again to glide'], ['C', 'Dodge roll'], ['E', 'Talk, open, ride'], ['R', 'Drink a potion'], ['F', 'Headlamp'], ['H', 'Call or feed your horse'], ['1 2 3 4', 'Arrow type'], ['M', 'Map'], ['Esc or P', 'Pause']];
+const KEYS = [['W A S D', 'Move'], ['Mouse', 'Look'], ['Hold click', 'Draw, release to shoot'], ['Right click', 'Aim, or cancel a draw'], ['Shift', 'Sprint'], ['Space', 'Jump, again to glide'], ['C', 'Dodge roll'], ['E', 'Talk, open, ride'], ['R', 'Drink a potion'], ['F', 'Headlamp'], ['H', 'Call or feed your horse'], ['G', 'Eat food'], ['1 2 3 4', 'Arrow type'], ['M', 'Map'], ['Esc or P', 'Pause']];
 for (const k of ['keys1', 'keys2']) $(k).innerHTML = KEYS.map(([a, b]) => `<span><kbd>${a}</kbd>${b}</span>`).join('');
 
 const UI = { hud: {} };
@@ -22,7 +22,7 @@ UI.refresh = () => {
   let h = ''; for (let i = 0; i < S.maxHp / 2; i++) { const f = clamp(S.hp / 2 - i); h += `<svg viewBox="0 0 28 26"><path d="${HEART}" fill="rgba(8,32,38,.65)" stroke="rgba(255,255,255,.55)" stroke-width="1"/><path d="${HEART}" fill="#ff5b57" style="clip-path:inset(0 ${100 - f * 100}% 0 0)"/></svg>`; }
   $('hearts').innerHTML = h; $('coins').textContent = $('shopC').textContent = S.coins;
   $('quiver').innerHTML = AK.map(k => `<span class="${k === S.arrow ? 'on' : ''}" style="${S.ammo[k] || k === 'wood' ? '' : 'opacity:.45'}">${icon.arrow(ARROWS[k].color)}<b>${k === 'wood' && !trained() ? '&infin;' : S.ammo[k]}</b></span>`).join('');
-  const n = S.potions.heal + S.potions.great, it = (id, key, ic, v, dim) => `<span${id ? ` id="${id}"` : ''} style="${dim ? 'opacity:.45' : ''}">${ic}<b>${v}</b><kbd>${key}</kbd></span>`; $('bag').innerHTML = it('', 'R', icon.potion(S.potions.heal || !S.potions.great ? '#ff6b7d' : '#ffb52e'), n, !n) + it('', 'H', icon.apple, S.apples, !S.apples) + it('lampI', 'F', icon.lamp, 'Lamp'); $('bag').hidden = !trained(); $('def').hidden = !defence(); $('defT').textContent = defence() + '%';
+  const n = S.potions.heal + S.potions.great, it = (id, key, ic, v, dim) => `<span${id ? ` id="${id}"` : ''} style="${dim ? 'opacity:.45' : ''}">${ic}<b>${v}</b><kbd>${key}</kbd></span>`; $('bag').innerHTML = it('', 'G', foodIcon('bread'), foodTotal(), !foodTotal()) + it('', 'R', icon.potion(S.potions.heal || !S.potions.great ? '#ff6b7d' : '#ffb52e'), n, !n) + it('', 'H', icon.apple, S.apples, !S.apples) + it('lampI', 'F', icon.lamp, 'Lamp'); $('bag').hidden = !trained(); $('def').hidden = !defence(); $('defT').textContent = defence() + '%';
 };
 UI.toast = (t, ms = 3800) => { for (const o of [...$('toasts').children]) if (o.textContent === t) o.remove(); const d = document.createElement('div'); d.textContent = t; $('toasts').append(d); while ($('toasts').children.length > 4) $('toasts').firstChild.remove(); setTimeout(() => d.remove(), ms); };
 const pops = [];
@@ -49,9 +49,10 @@ $('talk').onclick = () => { if (!Talk.waiting()) Talk.next(); };
 
 // ---------- shop ----------
 const Shop = {
-  kind: 'bow', open(kind = 'bow') { Shop.kind = kind; setMode('shop'); $('shop').hidden = false; $('shopH').textContent = kind === 'wear' ? "Linnet's clothes and armour" : "Pella's bow shop"; $('shop').setAttribute('aria-label', $('shopH').textContent); $('shop').scrollTop = 0; Shop.draw(); Snd.p('open'); }, close() { $('shop').hidden = true; setMode('play'); },
+  kind: 'bow', open(kind = 'bow') { Shop.kind = kind; setMode('shop'); $('shop').hidden = false; $('shopC').parentElement.hidden = kind === 'bag' || kind === 'cook'; $('shopH').textContent = FOOD_TITLES[kind] || (kind === 'wear' ? "Linnet's clothes and armour" : "Pella's bow shop"); $('shop').setAttribute('aria-label', $('shopH').textContent); $('shop').scrollTop = 0; Shop.draw(); Snd.p('open'); }, close() { $('shop').hidden = true; setMode('play'); },
   draw() {
     UI.refresh(); const row = (id, ic, name, desc, btn, off, own) => `<div class="item">${ic}<div><b>${name}</b><p>${desc}</p></div><button id="${id}" ${off ? 'disabled' : ''} class="${own ? 'own' : ''}">${btn}</button></div>`, cost = p => `<i class="coin"></i> ${p}`;
+    if (FoodUI[Shop.kind]) { $('shopL').innerHTML = FoodUI[Shop.kind](row, cost); return; }
     if (Shop.kind === 'wear') { $('shopL').innerHTML = `<p class="total">Your armour stops <b>${defence()}%</b> of the damage you take. Wear one piece each for body, head and feet.</p>` + [['body', 'Body'], ['head', 'Head'], ['feet', 'Feet']].map(([s, t]) => `<h3>${t}</h3>` + GEAR.filter(g => g.slot === s).map(g => { const own = S.wardrobe.includes(g.id), on = S.gear[s] === g.id; return row('g-' + g.id, icon.wear(g), g.name, `${g.def}% less damage. ${g.desc}`, on ? 'Take off' : own ? 'Wear' : cost(g.price), !own && S.coins < g.price, on); }).join('')).join(''); return; }
     $('shopL').innerHTML = '<h3>Bows</h3>' + BOWS.map(b => { const own = S.bows.includes(b.id), on = S.bow === b.id; return row('b-' + b.id, icon.bow(b), b.name, `${b.dmg}${b.n > 1 ? ' × ' + b.n : ''} damage. ${b.desc}`, on ? 'In hand' : own ? 'Equip' : cost(b.price), on || (!own && S.coins < b.price), on); }).join('')
       + '<h3>Arrows</h3>' + AK.map(k => { const a = ARROWS[k]; return row('a-' + k, icon.arrow(a.color), `${a.name} arrows, ${a.pack}`, `${a.desc} You have ${S.ammo[k]}.`, cost(a.price), S.coins < a.price); }).join('')
@@ -60,6 +61,7 @@ const Shop = {
   },
   buy(id) {
     const [t, k] = [id[0], id.slice(2)];
+    const fd = foodAct(t, k); if (fd) { if (fd === 'ok') { const y = $('shop').scrollTop; Shop.draw(); $('shop').scrollTop = y; save(); $(id)?.focus({ preventScroll: true }); } return; }
     if (t === 'b') { const b = BOWS.find(x => x.id === k); if (!S.bows.includes(k)) { if (S.coins < b.price) return; S.coins -= b.price; S.bows.push(k); } S.bow = k; onBow(); }
     else if (t === 'a') { const a = ARROWS[k]; if (S.coins < a.price) return; S.coins -= a.price; S.ammo[k] += a.pack; }
     else if (t === 'g') { const g = GEAR.find(x => x.id === k); if (!S.wardrobe.includes(k)) { if (S.coins < g.price) return; S.coins -= g.price; S.wardrobe.push(k); S.gear[g.slot] = k; } else if (S.gear[g.slot] === k) delete S.gear[g.slot]; else S.gear[g.slot] = k; buildBody(); }

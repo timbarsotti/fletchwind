@@ -90,7 +90,7 @@ function drink() {
   if (!canAct()) return; const p = S.potions, miss = S.hp < S.maxHp; if (!p.heal && !p.great) { UI.toast('No potions. Pella sells them, and strong monsters sometimes drop one.'); Snd.p('no'); return; } if (!miss) { UI.toast('Your hearts are already full.'); return; }
   const k = !p.heal || (p.great && S.maxHp - S.hp > 7) ? 'great' : 'heal'; p[k]--; S.hp = Math.min(S.maxHp, S.hp + POTIONS[k].hp); Snd.p('gulp'); setTimeout(() => Snd.p('heal'), 320); FX.burst(_a.copy(P.pos).setY(P.pos.y + 1.3 + (P.lift || 0)), 22, ['#ff8aa8', '#fff', '#ff5b57'], 2.5, .22, 1, -2); UI.pop(_a, POTIONS[k].name, 'good'); UI.refresh(); save();
 }
-const soften = d => Math.max(.25, Math.round(d * (1 - defence() / 100) * 4) / 4); // damage after armour, in half-hearts
+const soften = d => Math.max(.25, Math.round(d * (1 - defence() / 100) * (buffOn('tough') ? .75 : 1) * 4) / 4); // damage after armour, in half-hearts
 
 // ---------- the player's body ----------
 const STYLE = { short: {}, bun: { bun: 1 }, long: { long: 1 }, tail: { tail: 1 }, braids: { braids: 1 }, curly: { curly: 1 }, mohawk: { bald: 1, mohawk: 1 }, bald: { bald: 1 } };

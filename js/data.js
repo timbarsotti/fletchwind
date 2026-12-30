@@ -70,6 +70,7 @@ const NPCS = {
   odo: { name: 'Odo the fisher', x: -4, z: 24, face: 2.9, look: { tunic: '#e6c14a', hair: '#777', beard: '#8c8c8c', hat: 'hood', skin: '#c98f66' } },
   sela: { name: 'Sela the innkeeper', x: -15, z: 28, face: 2.7, look: { tunic: '#c0503f', hair: '#1f1a22', long: 1, apron: '#f7efdc', skin: '#7a4c33' } },
   linnet: { name: 'Linnet the tailor', x: 18.4, z: 18.4, face: -2.36, look: { tunic: '#d86a9a', hair: '#8a5ab0', tail: 1, trim: '#f7efdc', skin: '#e0b08a', apron: '#f7efdc' } },
+  bram: { name: 'Bram the grocer', x: 18.8, z: -4.4, face: -1.34, look: { tunic: '#6ca23c', hair: '#6b4226', beard: '#6b4226', hat: 'cap', trim: '#f7efdc', apron: '#f7efdc', skin: '#e0b08a', scale: 1.04 } },
   maro: { name: 'Elder Maro', x: -3.5, z: -23, face: .15, look: { tunic: '#5b4a8a', hair: '#fff', bald: 1, brow: '#fff', beard: '#fff', trim: '#ffd257', skin: '#c98f66', scale: .92 } }
 };
 const QUESTS = [
@@ -89,7 +90,7 @@ const UPGRADES = [
 const CHESTS = [[-60, -95, 40], [165, -30, 45], [60, 160, 40], [-175, 40, 50], [-120, -150, 60], [20, -190, 60], [-75, 150, 40], [170, 60, 45], [-95, -238, 90], [245, -175, 110]];
 
 const SAVE = 'fletchwind.v1';
-const fresh = () => ({ stage: 'intro', hits: 0, coins: 0, hp: 10, maxHp: 10, maxSt: 100, bow: 'training', bows: ['training'], ammo: { wood: 30, fire: 0, ice: 0, bomb: 0 }, arrow: 'wood', quests: {}, bounty: null, bounties: 0, chests: [], seen: ['village'], tod: .36, best: 0, pos: null, ended: false, day: 1, name: '', look: null, gear: {}, wardrobe: [], potions: { heal: 0, great: 0 }, apples: 0, horses: {}, mount: null, trees: {}, caves: {}, gifts: 0, tips: {} });
+const fresh = () => ({ stage: 'intro', hits: 0, coins: 0, hp: 10, maxHp: 10, maxSt: 100, bow: 'training', bows: ['training'], ammo: { wood: 30, fire: 0, ice: 0, bomb: 0 }, arrow: 'wood', quests: {}, bounty: null, bounties: 0, chests: [], seen: ['village'], tod: .36, best: 0, pos: null, ended: false, day: 1, name: '', look: null, gear: {}, wardrobe: [], potions: { heal: 0, great: 0 }, apples: 0, horses: {}, mount: null, trees: {}, caves: {}, gifts: 0, tips: {}, food: {}, seeds: {}, books: [], plots: [], buff: null });
 let S = fresh();
 const opt = { sens: 1, vol: .7, mus: .6, inv: false, guide: false, lead: true };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage may be blocked: the game still runs */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* same */ } } };
