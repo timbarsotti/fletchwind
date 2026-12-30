@@ -41,7 +41,7 @@ function updateArrows(dt) {
     let done = false; const hit = castFoes(prev, d, len, slack);
     if (hit) { const at = _a.copy(prev).addScaledVector(d, hit.t).clone(); strike(hit.f, a, hit.p, at); done = true; }
     if (!done) for (const m of marks) { if (m.off) continue; const c = m.at(_b); if (m.disc) { if ((prev.x - c.x) * (pos.x - c.x) > 0) continue; const k = (c.x - prev.x) / ((pos.x - prev.x) || 1e-6), r = Math.hypot(lerp(prev.y, pos.y, k) - c.y, lerp(prev.z, pos.z, k) - c.z); if (r > .98 + slack * .5) continue; pos.lerpVectors(prev, pos, k); if (a.kind !== 'bomb') { a.stuck = 25; a.life = 0; m.stick(a.m); } else done = true; m.hit(r, pos.clone()); } else { if (segSphere(prev, d, len, c, m.r + slack) < 0) continue; m.hit(0, c.clone()); done = true; } if (a.kind === 'bomb') explode(pos); break; }
-    if (!done && !a.stuck) for (const n of animals) if (segSphere(prev, d, len, _b.copy(n.g.position).setY(n.g.position.y + .5), .5) >= 0 && !n.run) { n.run = 3; Snd.p(n.kind === 'sheep' ? 'baa' : 'cluck'); FX.burst(_b, 10, '#fff', 3, .16); }
+    if (!done && !a.stuck) for (const n of animals) if (segSphere(prev, d, len, _b.copy(n.g.position).setY(n.g.position.y + .5), .5) >= 0 && !n.run) { n.run = 3; Snd.p(WILD[n.kind].voice || 'step'); FX.burst(_b, 10, '#fff', 3, .16); }
     if (!done && !a.stuck) { if (pos.y < 0 && heightAt(pos.x, pos.z) < 0) { FX.burst(pos, 10, '#dff6fb', 3, .18); Snd.p('splash'); done = true; } else if (firstSolid(prev, d, len, _b)) { pos.copy(_b); if (a.kind === 'bomb') { explode(pos); done = true; } else { let k = 0; while (solidAt(pos) && k++ < 24) pos.addScaledVector(d, -.12); pos.addScaledVector(d, -.22); a.stuck = 60; a.life = 1; a.world = pos.clone(); Snd.p('thunk'); FX.burst(pos, 4, '#d8c79a', 2, .12, .4); } } }
     if (done || (a.life <= 0 && !a.stuck)) { a.m.removeFromParent(); arrows.splice(i, 1); }
   }
@@ -66,7 +66,7 @@ function explode(p, skip) {
 class Foe {
   constructor(type, x, z, o = {}) { // o: home, big (scaled-up cave guardian), extra (not part of a camp), nightly
     this.type = type; this.d = FOES[type]; this.extra = o.extra; this.nightly = o.nightly; this.guard = !!o.big; this.name = o.big ? this.d.name + ' guardian' : this.d.name; Object.assign(this, this.d.dragon ? makeDragon(this.d.look) : MAKE[type]()); this.sc = (this.scale || 1) * (o.big || 1); if (o.big) this.g.scale.setScalar(this.sc); this.g.traverse(o => { o.frustumCulled = false; });
-    this.hp = this.max = Math.round(this.d.hp * (o.big > 1 ? 16 : o.big ? 2.2 : 1)); this.home = o.home || PLACES[this.d.at]; this.pos = this.g.position; this.pos.set(x, floorAt(x, z), z); this.spawn = this.pos.clone(); this.vel = new V3(); this.yaw = Math.atan2(P.pos.x - x, P.pos.z - z); this.ph = rand(9); this.t = rand(.5, 2); this.st = this.d.boss ? 'sleep' : 'idle'; this.burn = this.slow = this.flash = 0; this.alive = true; this.sq = 0; this.fold = 1;
+    this.hp = this.max = Math.round(this.d.hp * (o.big > 1 ? this.d.gk || 16 : o.big ? 2.2 : 1)); this.home = o.home || PLACES[this.d.at]; this.pos = this.g.position; this.pos.set(x, floorAt(x, z), z); this.spawn = this.pos.clone(); this.vel = new V3(); this.yaw = Math.atan2(P.pos.x - x, P.pos.z - z); this.ph = rand(9); this.t = rand(.5, 2); this.st = this.d.boss ? 'sleep' : 'idle'; this.burn = this.slow = this.flash = 0; this.alive = true; this.sq = 0; this.fold = 1;
     if (this.d.dragon) this.pos.y += 1.6 * this.sc; scene.add(this.g); foes.push(this);
   }
   far() { return Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z); }
@@ -80,7 +80,7 @@ class Foe {
     if (this.slow > 0) { this.slow -= dt; dt *= this.d.boss ? .75 : .45; }
     if (this.burn > 0) { const b = Math.ceil(this.burn); this.burn -= dt; wpos(this.parts[0].n, _b); FX.add(_b.x + rand(-.5, .5), _b.y, _b.z + rand(-.5, .5), 0, rand(1, 2.5), 0, pick(['#ffb13a', '#ff5a1f']), .32, .5); if (Math.ceil(this.burn) < b) hurtFoe(this, 4, _b.clone().setY(_b.y + 1), 'weak'); if (!this.alive) return; }
     this.ph += dt; this.t -= dt; const leash = Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z), D = this.far();
-    if (this.d.dragon) this.dragon(dt, D); else { if (this.d.boss !== 1) { const see = { bat: 27, hound: 23, gloop: 16, bones: 22, shade: 23, skitter: 17 }[this.type] * (inside ? .75 : 1); if (this.st === 'idle' && (D < see || (this.provoked && D < 70)) && P.alive) { this.st = 'chase'; this.t = rand(.4, 1.6); Snd.p({ hound: 'growl', bat: 'screech', skitter: 'screech', bones: 'bones', shade: 'shade' }[this.type] || 'pop'); } if (this.st !== 'idle' && (leash > 62 || !P.alive)) { this.st = 'idle'; this.provoked = false; this.goHome = 6; } } this[this.type](dt, D); }
+    if (this.d.dragon) this.dragon(dt, D); else { if (this.d.boss !== 1) { const see = (this.d.see || { bat: 27, hound: 23, gloop: 16, bones: 22, shade: 23, skitter: 17 }[this.type]) * (inside ? .75 : 1); if (this.st === 'idle' && (D < see || (this.provoked && D < 70)) && P.alive) { this.st = 'chase'; this.t = rand(.4, 1.6); Snd.p(this.d.snd || { hound: 'growl', bat: 'screech', skitter: 'screech', bones: 'bones', shade: 'shade' }[this.type] || 'pop'); } if (this.st !== 'idle' && (leash > 62 || !P.alive)) { this.st = 'idle'; this.provoked = false; this.goHome = 6; } } this[this.type](dt, D); }
     this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);
   }
   wander(dt, spd) { if (this.goHome > 0) { this.goHome -= dt; this.turn(Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z), 5, dt); this.move(this.yaw, spd * 2, dt); return 1; } if (this.t < 0) { this.t = rand(1.5, 4); this.w = Math.random() < .6; this.wy = Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > 26 ? Math.atan2(this.home.x - this.pos.x, this.home.z - this.pos.z) : rand(TAU); } if (this.w) { this.turn(this.wy, 3, dt); this.move(this.yaw, spd, dt); } return this.w; }
@@ -189,13 +189,14 @@ function updateShots(dt) {
 const coinGeo = merge([part(cyl(.2, .2, .06, 14), '#ffd257', [0, 0, 0], [Math.PI / 2, 0, 0]), part(cyl(.13, .13, .075, 10), '#e0a020', [0, 0, 0], [Math.PI / 2, 0, 0])]), heartGeo = merge([part(ball(.16), '#ff5b57', [.1, .06, 0]), part(ball(.16), '#ff5b57', [-.1, .06, 0]), part(cone(.23, .34, 8), '#ff5b57', [0, -.15, 0], [Math.PI, 0, 0])]);
 const flaskGeo = merge([part(ball(.17), '#ff6b7d', [0, 0, 0]), part(cyl(.06, .07, .16, 7), '#dff3f0', [0, .2, 0]), part(cyl(.07, .07, .06, 7), '#8a6038', [0, .3, 0])]);
 function spill(p, coins, hearts = 0, flasks = 0) { const n = Math.min(10, Math.max(1, Math.round(coins / 2))), add = (v, h) => { const m = new THREE.Mesh(h === 2 ? flaskGeo : h ? heartGeo : coinGeo, MAT); m.position.copy(p).setY(Math.max(p.y, floorAt(p.x, p.z)) + .8); scene.add(m); const a = rand(TAU), s = rand(1.5, 4.5); drops.push({ m, v: new V3(Math.cos(a) * s, rand(4, 7), Math.sin(a) * s), val: v, heart: h, t: 0 }); }; let left = coins; for (let i = 0; i < n; i++) { const v = i === n - 1 ? left : Math.floor(coins / n); left -= v; if (v) add(v); } for (let i = 0; i < hearts; i++) add(2, 1); for (let i = 0; i < flasks; i++) add(1, 2); }
+let luck = 0; // part coins found by a lucky dog
 function updateDrops(dt) {
   for (let i = drops.length; i--;) { const d = drops[i], p = d.m.position; d.t += dt; _a.copy(P.pos).setY(P.pos.y + .8); const D = p.distanceTo(_a); if (d.t > .7 && (D < 7 || d.t > 25)) { p.addScaledVector(_b.subVectors(_a, p).normalize(), Math.min(D, (6 + d.t * 5) * dt)); } else { d.v.y -= 16 * dt; p.addScaledVector(d.v, dt); const f = floorAt(p.x, p.z) + .35; if (p.y < f) { p.y = f; d.v.y *= -.4; d.v.x *= .6; d.v.z *= .6; } } d.m.rotation.y += dt * 4;
-    if (d.t > .5 && D < .9) { if (d.heart === 2) { S.potions.heal++; Snd.p('heal'); UI.pop(p, 'Potion', 'good'); } else if (d.heart) { S.hp = Math.min(S.maxHp, S.hp + d.val); Snd.p('heal'); } else { S.coins += d.val; Snd.p('coin'); } UI.refresh(); scene.remove(d.m); drops.splice(i, 1); } else if (d.t > 60) { scene.remove(d.m); drops.splice(i, 1); } }
+    if (d.t > .5 && D < .9) { if (d.heart === 2) { S.potions.heal++; Snd.p('heal'); UI.pop(p, 'Potion', 'good'); } else if (d.heart) { S.hp = Math.min(S.maxHp, S.hp + d.val); Snd.p('heal'); } else { S.coins += d.val; if (perk('lucky')) { luck += d.val * .25; const e = Math.floor(luck); S.coins += e; luck -= e; } Snd.p('coin'); } UI.refresh(); scene.remove(d.m); drops.splice(i, 1); } else if (d.t > 60) { scene.remove(d.m); drops.splice(i, 1); } }
 }
 
 // ---------- camps keep monsters where they belong ----------
-const wanted = type => { const q = QUESTS.find(q => q.foe === type); return S.quests[q.id]?.s === 1 || (S.bounty && S.bounty.foe === type); };
+const wanted = type => { const q = QUESTS.find(q => q.foe === type); return S.quests[q?.id]?.s === 1 || (S.bounty && S.bounty.foe === type); };
 const camps = Object.keys(FOES).filter(k => FOES[k].at).map(type => ({ type, d: FOES[type], pl: PLACES[FOES[type].at], t: 0, full: false }));
 function updateCamps(dt) {
   if (!trained() || inside) return;
@@ -206,7 +207,50 @@ function updateCamps(dt) {
     for (let k = 0; k < 20; k++) { const a = rand(TAU), r = rand(8, 26), x = c.pl.x + Math.cos(a) * r, z = c.pl.z + Math.sin(a) * r; if (Math.hypot(x - P.pos.x, z - P.pos.z) < 20 || heightAt(x, z) < 1) continue; const f = new Foe(c.type, x, z); if (c.type === 'bat') f.pos.y += 6; pushOut(f.pos, 1); break; } c.t = wanted(c.type) ? 14 : 40; }
 }
 
-// ---------- farm animals ----------
-function addAnimal(kind, x, z) { const g = makeAnimal(kind); g.position.set(x, heightAt(x, z), z); scene.add(g); animals.push({ g, kind, hx: x, hz: z, t: rand(3), yaw: rand(TAU), go: 0, run: 0, ph: rand(9) }); }
+// ---------- monsters of the far lands ----------
+Object.assign(Foe.prototype, {
+  stinger(dt, D) { // circles in, lifts its tail, strikes; spits venom from further off
+    let run = 0, up = 0; const s = this.st, R = 3.1 * this.sc; if (s === 'idle') run = this.wander(dt, 1.7) ? .5 : 0;
+    else if (s === 'chase') { this.turn(this.toP() + Math.sin(this.ph * 2.3) * .5, 6, dt); if (D > R * .8) { this.move(this.yaw, 5.3, dt); run = 1; } if (this.t < 0 && D < R) { this.st = 'wind'; this.t = .6; Snd.p('bones'); } else if (this.t < 0 && D > 9 && D < 22) { this.st = 'spit'; this.t = .8; } }
+    else if (s === 'wind') { up = 1; this.turn(this.toP(), 5, dt); if (this.t < 0) { this.st = 'rest'; this.t = 1; this.hit = .18; Snd.p('dodge'); if (D < R * 1.25) hurt(this.d.dmg + (this.guard ? 1 : 0), this.pos); } }
+    else if (s === 'spit') { up = .8; this.turn(this.toP(), 6, dt); if (this.t < 0) { this.st = 'rest'; this.t = 1.2; wpos(this.parts[2].n, _a); _c.copy(P.pos).addScaledVector(P.vel, D / 34).setY(P.pos.y + 1).sub(_a).setLength(17); shoot(_a, _c, { r: .24 * Math.sqrt(this.sc), dmg: this.d.dmg, color: '#c8f04a' }); Snd.p('shoot'); } }
+    else if (this.t < 0) { this.st = 'chase'; this.t = rand(.8, 2); }
+    this.hit = (this.hit || 0) - dt; const c = this.hit > 0 ? .95 : up ? .3 : .52; this.tail.forEach((q, i) => { q.rotation.x = damp(q.rotation.x, i ? c : this.hit > 0 ? .5 : up ? -.6 : -.25, this.hit > 0 ? 30 : 9, dt); q.rotation.y = Math.sin(this.ph * 2 + i * .5) * .07; });
+    this.pos.y = floorAt(this.pos.x, this.pos.z); this.legs.forEach((l, i) => { l.rotation.z = Math.sin(this.ph * 20 + i * 1.9) * .26 * run; }); this.claws.forEach((a, i) => { a.rotation.y = Math.sin(this.ph * 3 + i) * .12 + (up ? (i ? .3 : -.3) : 0); });
+  },
+  yeti(dt, D) { // slow and heavy: pounds the ground up close, throws snowballs from afar
+    let run = 0, up = 0, thr = 0; const s = this.st, R = 3.4 * this.sc; if (s === 'idle') run = this.wander(dt, 1.5) ? .5 : 0;
+    else if (s === 'chase') { this.turn(this.toP(), 3.6, dt); if (D > R * .75) { this.move(this.yaw, 5, dt); run = 1; } if (this.t < 0 && D < R) { this.st = 'wind'; this.t = .75; Snd.p('growl'); } else if (this.t < 0 && D > 8 && D < 27) { this.st = 'throw'; this.t = .8; } }
+    else if (s === 'wind') { up = 1; this.turn(this.toP(), 2.4, dt); if (this.t < 0) { this.st = 'rest'; this.t = 1.3; Snd.p('slam'); shake(.35); this.g.getWorldDirection(_a); _b.copy(this.pos).addScaledVector(_a, 1.6 * this.sc); FX.burst(_b.setY(this.pos.y + .3), 26, ['#ffffff', '#cfe4f2'], 7, .35, .7, 12); if (this.guard) waves.push(makeWave(_b, 3)); if (D < R * 1.3 && P.pos.y < this.pos.y + 1.4) hurt(this.d.dmg + (this.guard ? 1 : 0), this.pos); } }
+    else if (s === 'throw') { thr = 1; this.turn(this.toP(), 4, dt); if (this.t < 0) { this.st = 'rest'; this.t = 1.1; _a.copy(this.pos).setY(this.pos.y + 2.9 * this.sc); const T = clamp(D / 18, .5, 1.6); _c.set((P.pos.x + P.vel.x * T * .5 - _a.x) / T, (P.pos.y + 1 - _a.y) / T + 8 * T, (P.pos.z + P.vel.z * T * .5 - _a.z) / T); shoot(_a, _c, { r: .45 * Math.sqrt(this.sc), dmg: 2, grav: 16, rock: 1, chill: 1, color: '#f4fafd' }); Snd.p('dodge'); } }
+    else if (this.t < 0) { this.st = 'chase'; this.t = rand(1.1, 2.4); }
+    this.pos.y = floorAt(this.pos.x, this.pos.z); const w = Math.sin(this.ph * 7) * run; this.legs[0].rotation.x = w * .6; this.legs[1].rotation.x = -w * .6; this.arms.forEach((a, i) => { a.rotation.x = damp(a.rotation.x, up ? -2.8 : thr && !i ? -2.6 : s === 'rest' ? -.5 : (i ? w : -w) * .7, up || thr ? 8 : 18, dt); }); this.b.rotation.x = damp(this.b.rotation.x, s === 'rest' ? .35 : up ? -.15 : run * .16, 9, dt); this.b.position.y = 1.15 + Math.abs(w) * .06;
+  },
+  panther(dt, D) { this.hound(dt * (this.st === 'crouch' ? 1.35 : 1.12), D); }
+});
+
+// ---------- animals: farm, wild, and the ones that live in the far lands (kinds in beasts.js) ----------
+function addAnimal(kind, x, z) { const g = wildAnimal(kind); g.position.set(x, heightAt(x, z), z); g.visible = false; scene.add(g); animals.push({ g, w: WILD[kind], kind, hx: x, hz: z, t: rand(3), yaw: rand(TAU), go: 0, run: 0, ph: rand(9), alt: rand(3, 6), eat: 0 }); }
 for (let i = 0; i < 6; i++) addAnimal('sheep', 115 + rand(-18, 18), 118 + rand(-9, 9)); for (let i = 0; i < 5; i++) addAnimal('chicken', rand(-14, 14), rand(8, 20));
-function updateAnimals(dt) { for (const n of animals) { const p = n.g.position; if (p.distanceTo(P.pos) > 90) continue; n.t -= dt; if (n.run > 0) n.run -= dt; if (n.t < 0) { n.t = rand(1.5, 5); n.go = Math.random() < .5; n.yaw = Math.hypot(p.x - n.hx, p.z - n.hz) > 9 ? Math.atan2(n.hx - p.x, n.hz - p.z) : rand(TAU); } const go = n.run > 0 ? 5 : n.go ? .9 : 0; if (n.run > 0 && n.t > 1) n.t = .6; if (go) { p.x += Math.sin(n.yaw) * go * dt; p.z += Math.cos(n.yaw) * go * dt; pushOut(p, .4); } n.ph += dt * go * 7; p.y = heightAt(p.x, p.z) + Math.abs(Math.sin(n.ph)) * (go ? .06 : 0); n.g.rotation.y += angDiff(n.g.rotation.y, n.yaw) * Math.min(1, dt * 6); n.g.legs.forEach((l, i) => { l.rotation.x = Math.sin(n.ph + (i % 3 ? Math.PI : 0)) * .6 * (go ? 1 : 0); }); } }
+(function populate() { // [kind, how many, x, z, spread]
+  const herdAt = (kind, n, x, z, s, lo = 1.3, hi = 60) => { for (let i = 0; i < n; i++) for (let k = 0; k < 60; k++) { const a = rand(TAU), r = Math.sqrt(Math.random()) * s, ax = x + Math.cos(a) * r, az = z + Math.sin(a) * r, h = heightAt(ax, az); if (h < lo || h > hi || Math.hypot(...slopeAt(ax, az)) > .5 || nearCircles(ax, az, c => Math.hypot(c.x - ax, c.z - az) < c.r + .9)) continue; addAnimal(kind, ax, az); break; } };
+  herdAt('cow', 5, 112, 88, 20); herdAt('cow', 3, -88, 98, 17); herdAt('cow', 3, 66, -72, 16); herdAt('pig', 4, -32, 48, 8); herdAt('goat', 4, 128, -88, 20); herdAt('goat', 3, -118, -92, 20);
+  for (const [x, z] of [[52, 52], [-62, -62], [-78, 52], [150, 42], [-24, 112], [96, -52], [-150, 10], [70, 130]]) herdAt('rabbit', 3, x, z, 22);
+  for (const [x, z] of [[-115, -25], [55, -135], [-70, 165], [175, -55], [200, 60]]) herdAt('deer', 3, x, z, 24); for (const [x, z] of [[-95, -70], [90, -90], [-160, 80], [160, 110]]) herdAt('fox', 1, x, z, 25);
+  herdAt('camel', 5, 490, 92, 26); herdAt('camel', 3, 560, 110, 40); herdAt('fennec', 9, 520, 130, 170); herdAt('reindeer', 5, 0, -440, 38); herdAt('reindeer', 5, -70, -555, 70); herdAt('snowhare', 10, -60, -530, 150); herdAt('penguin', 5, 25, -490, 30); herdAt('penguin', 6, -60, -555, 240, 1.3, 9);
+  herdAt('capybara', 6, -434, 108, 26); herdAt('monkey', 9, -520, 165, 110); herdAt('parrot', 9, -520, 165, 130);
+})();
+function updateAnimals(dt) {
+  for (const n of animals) {
+    const g = n.g, p = g.position, w = n.w, D = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); g.visible = D < 125 && !inside; if (!g.visible || D > 95) continue; n.t -= dt; if (n.run > 0) n.run -= dt;
+    if (w.shy && D < w.shy * (P.spd > 5 ? 1 : .55) && n.run <= .4) { n.run = rand(1.6, 2.8); n.t = n.run; n.yaw = Math.atan2(p.x - P.pos.x, p.z - P.pos.z) + rand(-.5, .5); }
+    if (n.t < 0) { n.t = rand(1.5, 5); n.go = w.fly || Math.random() < .5; n.eat = !n.go && w.graze && Math.random() < .7; n.yaw = Math.hypot(p.x - n.hx, p.z - n.hz) > w.roam ? Math.atan2(n.hx - p.x, n.hz - p.z) + rand(-.4, .4) : rand(TAU); if (Math.random() < .06 && D < 22 && w.voice) Snd.p(w.voice); }
+    const go = n.run > 0 ? w.run : n.go ? w.fly ? 4 : w.hop ? 2.2 : w.waddle ? .7 : .9 : 0;
+    if (go) { const x = p.x + Math.sin(n.yaw) * go * dt, z = p.z + Math.cos(n.yaw) * go * dt; if (!w.fly && (heightAt(x, z) < .7 || Math.abs(heightAt(p.x + Math.sin(n.yaw), p.z + Math.cos(n.yaw)) - heightAt(p.x, p.z)) > 1)) n.yaw += 2.2; else { p.x = x; p.z = z; if (!w.fly) pushOut(p, .4); } }
+    n.ph += dt * (w.hop ? go ? 9 + go * .5 : 0 : go * (go > 4 ? 2.2 : 6)); const s = Math.sin(n.ph), y = heightAt(p.x, p.z); g.rotation.y += angDiff(g.rotation.y, n.yaw) * Math.min(1, dt * (n.run > 0 ? 10 : 5));
+    if (w.fly) { p.y = Math.max(y, 0) + n.alt + Math.sin(n.ph * .13) * 1.2; g.wings[0].rotation.z = Math.sin(now * 13 + n.alt) * .75; g.wings[1].rotation.z = -g.wings[0].rotation.z; }
+    else if (w.hop) { p.y = y + Math.abs(s) * (go ? .1 + go * .025 : 0); g.b.rotation.x = go ? -Math.cos(n.ph) * .22 * Math.sign(s) : 0; }
+    else { p.y = y + Math.abs(s) * (go ? .03 : 0); if (w.waddle) g.rotation.z = go ? s * .16 : 0; const fast = go > 5; g.legs.forEach((l, i) => { l.rotation.x = go ? Math.sin(n.ph + (fast ? [0, .5, Math.PI, Math.PI + .5][i] : i % 3 ? Math.PI : 0)) * (fast ? .75 : .45) : 0; }); }
+    if (g.head) g.head.rotation.x = damp(g.head.rotation.x, n.eat && n.run <= 0 ? .75 + Math.sin(now * 5 + n.alt) * .06 : 0, 4, dt); if (g.tail) g.tail.rotation.y = Math.sin(now * 2.2 + n.alt * 3) * .25;
+  }
+}

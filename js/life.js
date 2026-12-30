@@ -28,7 +28,7 @@ class Horse {
   far() { return Math.hypot(this.pos.x - P.pos.x, this.pos.z - P.pos.z); }
   step(dt) { // move along the current heading, refusing water, cliffs and walls
     const p = this.pos, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw), h0 = heightAt(p.x, p.z), ahead = heightAt(p.x + sx * 1.3, p.z + sz * 1.3); if (!this.air && this.spd > 0 && (ahead < -.25 || (ahead - h0) / 1.3 > 1.15)) { this.spd = 0; this.stuck = true; }
-    p.x += sx * this.spd * dt; p.z += sz * this.spd * dt; pushOut(p, .75); const R = Math.hypot(p.x, p.z); if (R > 402) { p.x *= 402 / R; p.z *= 402 / R; } const g = heightAt(p.x, p.z);
+    p.x += sx * this.spd * dt; p.z += sz * this.spd * dt; pushOut(p, .75); keepIn(p); const g = heightAt(p.x, p.z);
     if (!this.air) { if (g > p.y - .7) p.y = g; else { this.air = true; this.vy = 0; } } if (this.air) { this.vy -= 22 * dt; p.y += this.vy * dt; if (p.y <= g) { p.y = g; this.air = false; this.fell = -this.vy; this.vy = 0; } }
   }
   pose(dt) {
@@ -78,9 +78,9 @@ function riseHorse() { const h = P.ride; if (!h.air && h.spd >= 0) { h.air = tru
 let nightT = 5, wasNight = null;
 function updateNight(dt) {
   const n = isNight(); if (wasNight !== null && n !== wasNight && trained()) UI.toast(n ? 'Night falls. More monsters are out, away from the village.' : `Sunrise. Day ${S.day}.`, 6000); wasNight = n; const mine = foes.filter(f => f.nightly);
-  for (const f of mine) { if (!n && f.alive) { FX.burst(_a.copy(f.pos).setY(f.pos.y + 1), 26, ['#6a5a8a', '#3b2f63', '#b9a2ff'], 3, .5, 1, -1); f.remove(); continue; } if (f.far() > 95) { f.remove(); continue; } const R = Math.hypot(f.pos.x, f.pos.z); if (R < 56 && f.alive) { f.pos.x *= 56 / R; f.pos.z *= 56 / R; } }
-  if (!n || inside || trial.on || !trained() || !P.alive || Math.hypot(P.pos.x, P.pos.z) < 68) return; nightT -= dt; if (nightT > 0 || mine.length >= 6) return; nightT = rand(4, 8);
-  const type = pick(['bones', 'bones', 'skitter', 'skitter', 'shade']), pack = type === 'skitter' ? 2 : 1; for (let k = 0; k < 16; k++) { const a = rand(TAU), r = rand(26, 42), x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r, [sx, sz] = slopeAt(x, z); if (heightAt(x, z) < 1 || Math.hypot(x, z) < 70 || Math.hypot(sx, sz) > .9) continue; for (let i = 0; i < pack; i++) { const f = new Foe(type, x + i * 1.6, z, { home: { x, z }, extra: true, nightly: true }); pushOut(f.pos, .7); FX.burst(_a.copy(f.pos).setY(f.pos.y + .6), 14, ['#3b2f63', '#6a5a8a'], 3, .4, .8, 0); } break; }
+  for (const f of mine) { if (!n && f.alive && !f.local) { FX.burst(_a.copy(f.pos).setY(f.pos.y + 1), 26, ['#6a5a8a', '#3b2f63', '#b9a2ff'], 3, .5, 1, -1); f.remove(); continue; } if (f.far() > 95) { f.remove(); continue; } const R = Math.hypot(f.pos.x, f.pos.z); if (R < 56 && f.alive) { f.pos.x *= 56 / R; f.pos.z *= 56 / R; } }
+  const land = bioName(P.pos.x, P.pos.z), far = land !== 'green'; if ((!n && !far) || CAMPFIRES.some(([x, z]) => Math.hypot(P.pos.x - x, P.pos.z - z) < 42) || inside || trial.on || !trained() || !P.alive || Math.hypot(P.pos.x, P.pos.z) < 68) return; nightT -= dt; if (nightT > 0 || mine.length >= (n ? 6 : 2)) return; nightT = rand(4, 8) * (n ? 1 : 4);
+  const local = far && (!n || Math.random() < .5), type = local ? { desert: 'stinger', snow: 'yeti', jungle: 'panther' }[land] : pick(['bones', 'bones', 'skitter', 'skitter', 'shade']), pack = type === 'skitter' ? 2 : 1; for (let k = 0; k < 16; k++) { const a = rand(TAU), r = rand(26, 42), x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r, [sx, sz] = slopeAt(x, z); if (heightAt(x, z) < 1 || Math.hypot(x, z) < 70 || Math.hypot(sx, sz) > .9) continue; for (let i = 0; i < pack; i++) { const f = new Foe(type, x + i * 1.6, z, { home: { x, z }, extra: true, nightly: true }); f.local = local; pushOut(f.pos, .7); FX.burst(_a.copy(f.pos).setY(f.pos.y + .6), 14, ['#3b2f63', '#6a5a8a'], 3, .4, .8, 0); } break; }
 }
 function tickClock(dt) { const was = S.tod, night = isNight(), rate = night ? (1 - DUSK + DAWN) / NIGHT_SECONDS : (DUSK - DAWN) / DAY_SECONDS; S.tod = (S.tod + dt * rate) % 1; if (was < DAWN && S.tod >= DAWN) S.day++; }
 const clockText = () => { const m = Math.floor(S.tod * 1440 / 10) * 10; return `Day ${S.day}, ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -90,7 +90,7 @@ function drink() {
   if (!canAct()) return; const p = S.potions, miss = S.hp < S.maxHp; if (!p.heal && !p.great) { UI.toast('No potions. Pella sells them, and strong monsters sometimes drop one.'); Snd.p('no'); return; } if (!miss) { UI.toast('Your hearts are already full.'); return; }
   const k = !p.heal || (p.great && S.maxHp - S.hp > 7) ? 'great' : 'heal'; p[k]--; S.hp = Math.min(S.maxHp, S.hp + POTIONS[k].hp); Snd.p('gulp'); setTimeout(() => Snd.p('heal'), 320); FX.burst(_a.copy(P.pos).setY(P.pos.y + 1.3 + (P.lift || 0)), 22, ['#ff8aa8', '#fff', '#ff5b57'], 2.5, .22, 1, -2); UI.pop(_a, POTIONS[k].name, 'good'); UI.refresh(); save();
 }
-const soften = d => Math.max(.25, Math.round(d * (1 - defence() / 100) * (buffOn('tough') ? .75 : 1) * 4) / 4); // damage after armour, in half-hearts
+const soften = d => Math.max(.25, Math.round(d * (1 - defence() / 100) * (buffOn('tough') ? .75 : 1) * (perk('guard') ? .9 : 1) * 4) / 4); // damage after armour, in half-hearts
 
 // ---------- the player's body ----------
 const STYLE = { short: {}, bun: { bun: 1 }, long: { long: 1 }, tail: { tail: 1 }, braids: { braids: 1 }, curly: { curly: 1 }, mohawk: { bald: 1, mohawk: 1 }, bald: { bald: 1 } };
@@ -104,7 +104,7 @@ function buildBody(look = S.look || LOOK0) {
 const Design = {
   look: null, back: null, first: false,
   open(first = false) {
-    Design.first = first; Design.back = S.look; Design.look = { ...LOOK0, ...(S.look || {}) }; Design.spin = 0; if (inside) P.yaw = 0; setMode('design'); $('design').hidden = false; $('dName').value = S.name || ''; $('dBack').hidden = first; Design.draw(); buildBody(Design.look);
+    if (!S.name) return Naming.open(first); Design.first = first; Design.back = S.look; Design.look = { ...LOOK0, ...(S.look || {}) }; Design.spin = 0; if (inside) P.yaw = 0; setMode('design'); $('design').hidden = false; $('dName').value = S.name || ''; $('dBack').hidden = first; Design.draw(); buildBody(Design.look);
   },
   draw() {
     const L = Design.look, sw = (k, t) => `<div class="pickrow" role="group" aria-label="${t}"><b>${t}</b><div>${LOOKS[k].map((c, i) => `<button class="sw${L[k] === c ? ' on' : ''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${t} ${i + 1}" aria-pressed="${L[k] === c}"></button>`).join('')}</div></div>`, seg = (k, t) => { let v = Object.entries(LOOKS[k]); if (k === 'build' || k === 'tall') v.sort((a, b) => a[0] - b[0]); return `<div class="pickrow" role="group" aria-label="${t}"><b>${t}</b><div>${v.map(([a, n]) => `<button class="seg${String(L[k]) === a ? ' on' : ''}" data-k="${k}" data-v="${a}" aria-pressed="${String(L[k]) === a}">${n}</button>`).join('')}</div></div>`; };
@@ -112,7 +112,16 @@ const Design = {
   },
   set(k, v) { Design.look[k] = k === 'build' || k === 'tall' ? +v : v; Design.draw(); buildBody(Design.look); $('dRows').querySelector(`[data-k="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true }); Snd.p('step'); },
   random() { for (const k of Object.keys(LOOKS)) Design.look[k] = Array.isArray(LOOKS[k]) ? pick(LOOKS[k]) : pick(Object.keys(LOOKS[k])); for (const k of ['build', 'tall']) Design.look[k] = +Design.look[k]; Design.draw(); buildBody(Design.look); Snd.p('open'); },
-  done(keep) { if (keep) { S.look = { ...Design.look }; S.name = $('dName').value.trim().slice(0, 16); } else S.look = Design.back; $('design').hidden = true; document.activeElement?.blur?.(); buildBody(); setMode('play'); cam.py = undefined; save(); if (Design.first) UI.place(S.name || 'Fletchwind', S.stage === 'intro' ? 'A new archer comes to Fletchwind' : 'Welcome back'); },
+  done(keep) { if (keep) { S.look = { ...Design.look }; S.name = $('dName').value.trim().slice(0, 16) || S.name; } else S.look = Design.back; $('design').hidden = true; document.activeElement?.blur?.(); buildBody(); setMode('play'); cam.py = undefined; save(); if (Design.first) UI.place(S.name || 'Fletchwind', S.stage === 'intro' ? 'A new archer comes to Fletchwind' : 'Welcome back'); },
   camera() { const a = P.yaw, s = innerWidth > 760 ? .75 : 0, y = P.pos.y + 1.02 - (innerWidth > 760 ? 0 : .5), d = innerWidth > 760 ? 3.3 : 5.2; cam.pos.set(P.pos.x + Math.sin(a) * d, y + .25, P.pos.z + Math.cos(a) * d); camera.position.copy(cam.pos); camera.lookAt(P.pos.x + Math.cos(a) * s, y, P.pos.z - Math.sin(a) * s); if (camera.fov !== 40) { camera.fov = cam.fov = 40; camera.updateProjectionMatrix(); } P.g.visible = true; P.g.position.copy(P.pos); P.g.rotation.set(0, P.yaw + Design.spin, 0); walkPose(P.j, 0, 0, now); }
 };
 $('dRows').onclick = e => { const b = e.target.closest('button'); if (b) Design.set(b.dataset.k, b.dataset.v); }; $('dRand').onclick = () => Design.random(); $('dDone').onclick = () => Design.done(true); $('dBack').onclick = () => Design.done(false); $('dName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') Design.done(true); };
+
+// ---------- your name comes first ----------
+const NAMES = ['Rowan', 'Isolde', 'Finch', 'Marlow', 'Saffron', 'Bryn', 'Juniper', 'Alder', 'Tamsin', 'Corin', 'Wilder', 'Ondine', 'Hawk', 'Elowen', 'Piper', 'Soren', 'Maren', 'Ash', 'Linden', 'Robin'];
+const Naming = {
+  open(first) { Naming.first = first; setMode('design'); $('naming').hidden = false; $('nName').value = S.name || ''; Naming.check(); setTimeout(() => $('nName').focus({ preventScroll: true }), 60); }, check() { $('nGo').disabled = !$('nName').value.trim(); },
+  random() { $('nName').value = pick(NAMES.filter(n => n !== $('nName').value)); Naming.check(); Snd.p('open'); },
+  done() { const v = $('nName').value.trim().slice(0, 16); if (!v) return; S.name = v; $('naming').hidden = true; document.activeElement?.blur?.(); save(); UI.refresh(); if (!S.look) return Design.open(true); setMode('play'); cam.py = undefined; UI.place(S.name, 'Welcome back'); }
+};
+$('nName').oninput = Naming.check; $('nName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') Naming.done(); }; $('nGo').onclick = Naming.done; $('nRand').onclick = Naming.random;

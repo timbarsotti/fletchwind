@@ -1,4 +1,5 @@
 'use strict';
+const GOLDEN = '#ffd257';
 // Models: every character is built from coloured primitives and faces +z.
 const joint = (parent, x, y, z, order) => { const o = new THREE.Group(); o.position.set(x, y, z); if (order) o.rotation.order = order; parent.add(o); return o; };
 
@@ -8,7 +9,12 @@ function makeHuman(o = {}) {
   const add = (to, parts) => to.add(mesh(parts, mat));
   const t = [part(cyl(.2, .3, .62, 9), c.tunic, [0, .3, 0], [0, 0, 0], [1, 1, .74]), part(cyl(.3, .4, .3, 9), c.tunic, [0, -.08, 0], [0, 0, 0], [1, 1, .8]), part(cyl(.285, .3, .09, 9), c.boots, [0, .06, 0], [0, 0, 0], [1, 1, .8]), part(cyl(.12, .2, .1, 8), c.trim, [0, .62, 0]), part(box(.09, .09, .05), '#ffd257', [0, .06, .24])];
   const B = { jerkin: ['#b9925c', 0], leather: ['#75462a', '#5a3320'], chain: ['#a3afb6', '#6f7b84'], scale: ['#2f8f86', '#e8b84a'] }[c.gear.body];
+  const K = c.gear.coat, KC = { wool: '#8f3f46', parka: '#3f6f9a', linen: '#e6dcbc', robes: '#f2e6c8' }[K], slv = KC || c.tunic, cover = c.gear.head || (K && K !== 'wool');
   if (B) { t.push(part(cyl(.215, .312, .6, 9), B[0], [0, .29, 0], [0, 0, 0], [1.03, 1, .8]), part(cyl(.312, .36, .16, 9), B[0], [0, -.05, 0], [0, 0, 0], [1.03, 1, .84])); if (c.gear.body === 'scale') for (let i = 0; i < 9; i++) t.push(part(cone(.07, .15, 4), i % 2 ? '#e8b84a' : '#49b5a6', [(i % 3 - 1) * .11, .46 - Math.floor(i / 3) * .14, .2 + Math.floor(i / 3) * .025], [Math.PI - .15, 0, 0], [1, 1, .4])); }
+  if (K === 'wool') t.push(part(cyl(.225, .322, .62, 12), KC, [0, .29, 0], [0, 0, 0], [1.05, 1, .84]), part(cyl(.322, .43, .5, 12), KC, [0, -.2, 0], [0, 0, 0], [1.05, 1, .86]), part(cyl(.17, .21, .11, 10), '#f0e2c8', [0, .6, 0]), part(box(.035, .7, .02), '#5f262c', [0, .1, .3], [-.13, 0, 0]), ...[0, 1, 2].map(i => part(ball(.026, 1), GOLDEN, [.05, .42 - i * .17, .235 + i * .03])));
+  if (K === 'parka') { t.push(part(cyl(.25, .345, .62, 12), KC, [0, .29, 0], [0, 0, 0], [1.06, 1, .9]), part(cyl(.345, .42, .34, 12), KC, [0, -.13, 0], [0, 0, 0], [1.06, 1, .9]), part(box(.05, .72, .03), '#f4f0e6', [0, .12, .31], [-.12, 0, 0])); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; t.push(part(ball(.075, 1), '#f4f0e6', [Math.cos(a) * .43, -.3, Math.sin(a) * .37])); } }
+  if (K === 'linen') t.push(part(cyl(.22, .325, .62, 12), KC, [0, .29, 0], [0, 0, 0], [1.05, 1, .84]), part(cyl(.325, .39, .26, 12), KC, [0, -.09, 0], [0, 0, 0], [1.05, 1, .86]), part(cyl(.327, .332, .1, 12), '#8fae5a', [0, .02, 0], [0, 0, 0], [1.07, 1, .88]), part(box(.09, .2, .02), c.skin, [0, .52, .185], [-.2, 0, 0]));
+  if (K === 'robes') t.push(part(cyl(.225, .33, .62, 12), KC, [0, .29, 0], [0, 0, 0], [1.05, 1, .85]), part(cyl(.33, .5, .72, 12), KC, [0, -.3, 0], [0, 0, 0], [1.03, 1, .86]), part(cyl(.332, .34, .13, 12), '#c4553a', [0, .02, 0], [0, 0, 0], [1.07, 1, .89]), part(box(.1, .5, .02), '#c4553a', [.13, -.24, .36], [-.2, 0, 0]), part(cyl(.18, .24, .13, 10), '#e0cfa4', [0, .6, 0]));
   if (c.apron) t.push(part(box(.36, .6, .06), c.apron, [0, .12, .25], [-.12, 0, 0]));
   if (c.quiver) { t.push(part(cyl(.1, .08, .55, 8), '#8a4f2c', [-.1, .38, -.27], [.15, 0, -.45])); for (let i = 0; i < 4; i++) t.push(part(box(.035, .16, .035), i % 2 ? '#f7efdc' : '#e8505b', [.08 + i * .035 - .05, .72 + i * .01, -.3 + (i % 2) * .05], [.15, 0, -.45])); t.push(part(box(.07, .72, .02), '#8a4f2c', [0, .32, .205], [-.12, 0, .62])); }
   add(j.torso, t);
@@ -16,14 +22,17 @@ function makeHuman(o = {}) {
   for (const s of [-1, 1]) hd.push(part(ball(.036), c.eye, [s * .085, .23, .212], [0, 0, 0], [1, 1.5, .5]), part(ball(.012), '#fff', [s * .085 + .012, .25, .232]), part(box(.085, .02, .02), c.brow || c.hair, [s * .087, .315, .215], [0, 0, -s * .12]));
   const helm = c.gear.head;
   if (!c.bald) hd.push(part(ball(.255, 2), c.hair, [0, .27, -.045], [0, 0, 0], [1.02, .9, .98]), part(ball(.12), c.hair, [.13, .39, .12], [0, 0, 0], [1.2, .6, .8]), part(ball(.1), c.hair, [-.08, .41, .14], [0, 0, 0], [1.4, .55, .8]));
-  if (c.long) hd.push(part(ball(.2), c.hair, [0, .08, -.16], [0, 0, 0], [1.1, 1.5, .6])); if (c.bun && !helm) hd.push(part(ball(.13), c.hair, [0, .5, -.12]));
+  if (c.long) hd.push(part(ball(.2), c.hair, [0, .08, -.16], [0, 0, 0], [1.1, 1.5, .6])); if (c.bun && !cover) hd.push(part(ball(.13), c.hair, [0, .5, -.12]));
   if (c.tail) hd.push(part(ball(.09), c.hair, [0, .36, -.27]), part(ball(.1), c.hair, [0, .12, -.36], [.25, 0, 0], [.9, 2.6, .8]));
   if (c.braids) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) hd.push(part(ball(.062 - i * .006), c.hair, [s * .2, .1 - i * .09, .1 + i * .012]));
-  if (c.curly) for (let i = 0; i < 16; i++) { const a = i * 2.4, y = i / 16; if (helm && y > .55) continue; hd.push(part(ball(.095), c.hair, [Math.cos(a) * .23 * (1 - y * .55), .24 + y * .27, Math.sin(a) * .2 * (1 - y * .5) - .08])); }
-  if (c.mohawk && !helm) for (let i = 0; i < 6; i++) hd.push(part(box(.055, .2, .11), c.hair, [0, .54 - Math.abs(i - 2) * .035, .16 - i * .085], [-.2 - i * .12, 0, 0]));
+  if (c.curly) for (let i = 0; i < 16; i++) { const a = i * 2.4, y = i / 16; if (cover && y > .55) continue; hd.push(part(ball(.095), c.hair, [Math.cos(a) * .23 * (1 - y * .55), .24 + y * .27, Math.sin(a) * .2 * (1 - y * .5) - .08])); }
+  if (c.mohawk && !cover) for (let i = 0; i < 6; i++) hd.push(part(box(.055, .2, .11), c.hair, [0, .54 - Math.abs(i - 2) * .035, .16 - i * .085], [-.2 - i * .12, 0, 0]));
   if (helm === 'cap') hd.push(part(ball(.272, 2), '#8a5a34', [0, .3, -.03], [0, 0, 0], [1.03, .84, 1.03]), part(cyl(.28, .285, .06, 12), '#5a3320', [0, .3, -.02]));
   if (helm === 'helm') hd.push(part(ball(.278, 2), '#a3afb6', [0, .3, -.03], [0, 0, 0], [1.03, .9, 1.03]), part(cyl(.288, .292, .07, 12), '#6f7b84', [0, .3, -.02]), part(box(.045, .17, .04), '#6f7b84', [0, .25, .255]), part(cone(.04, .12, 6), '#6f7b84', [0, .58, -.03]));
   if (helm === 'dragon') { hd.push(part(ball(.282, 2), '#2f8f86', [0, .3, -.03], [0, 0, 0], [1.03, .92, 1.05]), part(cyl(.29, .295, .07, 12), '#e8b84a', [0, .3, -.02])); for (const s of [-1, 1]) hd.push(part(cone(.055, .42, 6), '#e8b84a', [s * .2, .58, -.14], [-.7, 0, -s * .35])); }
+  if (!helm && K === 'parka') { hd.push(part(ball(.31, 2), KC, [0, .235, -.115], [0, 0, 0], [1.02, 1.06, .76])); for (let i = 0; i < 15; i++) { const a = i / 15 * TAU; hd.push(part(ball(.062, 1), '#f4f0e6', [Math.cos(a) * .265, .215 + Math.sin(a) * .275, .075])); } }
+  if (!helm && K === 'linen') hd.push(part(cyl(.43, .47, .035, 16), '#d9c07a', [0, .4, 0]), part(cyl(.2, .27, .19, 12), '#d9c07a', [0, .48, 0]), part(cyl(.265, .272, .05, 12), '#8fae5a', [0, .43, 0]));
+  if (!helm && K === 'robes') hd.push(part(ball(.285, 2), KC, [0, .285, -.05], [0, 0, 0], [1.02, .9, 1]), part(new THREE.TorusGeometry(.265, .04, 7, 18), '#c4553a', [0, .33, -.02], [Math.PI / 2, 0, 0]), part(ball(.2, 1), KC, [0, .06, -.2], [.2, 0, 0], [1.25, 1.5, .45]));
   if (c.stubble) hd.push(part(ball(.15), c.hair, [0, .055, .1], [0, 0, 0], [1.05, .75, .8]));
   if (c.beard) hd.push(part(ball(.17), c.beard, [0, .06, .1], [0, 0, 0], [1.05, 1.35, .75]), part(box(.2, .05, .05), c.beard, [0, .145, .235]));
   if (c.hat === 'straw') hd.push(part(cyl(.5, .52, .04, 14), '#e8c766', [0, .4, 0]), part(cyl(.2, .26, .2, 10), '#e8c766', [0, .5, 0]), part(cyl(.262, .262, .05, 10), '#c0503f', [0, .44, 0]));
@@ -33,7 +42,7 @@ function makeHuman(o = {}) {
   add(j.head, hd);
   const feet = { sturdy: '#6b4a2f', strider: '#2f5f9a' }[c.gear.feet] || c.boots;
   for (const [k, s] of [['L', 1], ['R', -1]]) {
-    const a = j['arm' + k] = joint(j.torso, s * .27, .54, 0, 'YXZ'); add(a, [part(ball(.1), c.tunic), part(cyl(.085, .07, .3, 7), c.tunic, [0, -.15, 0]), ...(B && B[1] ? [part(ball(.135), B[1], [s * .02, .03, 0], [0, 0, 0], [1.05, .8, 1.15])] : [])]);
+    const a = j['arm' + k] = joint(j.torso, s * .27, .54, 0, 'YXZ'); add(a, [part(ball(K === 'parka' ? .125 : .1), slv), part(cyl(K === 'parka' ? .108 : .088, K === 'robes' ? .1 : .072, .3, 8), slv, [0, -.15, 0]), ...(B && B[1] ? [part(ball(.135), B[1], [s * .02, .03, 0], [0, 0, 0], [1.05, .8, 1.15])] : [])]);
     const f = j['fore' + k] = joint(a, 0, -.3, 0); add(f, [part(cyl(.062, .055, .24, 7), c.skin, [0, -.12, 0]), part(cyl(.07, .07, .12, 7), c.boots, [0, -.1, 0]), part(ball(.068), c.skin, [0, -.27, 0])]);
     const l = j['leg' + k] = joint(j.hips, s * .13, -.02, 0); add(l, [part(cyl(.11, .09, .4, 7), c.pants, [0, -.2, 0])]);
     const n = j['shin' + k] = joint(l, 0, -.4, 0); add(n, [part(cyl(.095, .085, .34, 7), feet, [0, -.17, 0]), part(box(.15, .1, .28), feet, [0, -.35, .045]), ...(c.gear.feet ? [part(cyl(.105, .105, .07, 7), c.gear.feet === 'strider' ? '#ffd257' : '#3a2a20', [0, -.03, 0])] : [])]);
@@ -133,16 +142,6 @@ function makeDragon(c) { // c: {body, belly, wing, spike, eye, glow, scale}
 }
 
 // ---------- horses and night creatures ----------
-function makeHorse(coat, mane, sock = coat) { // back sits about 1.62 high
-  const mat = toon(), g = new THREE.Group(), b = joint(g, 0, 0, 0), J = { g, mat, b, legs: [], shins: [] };
-  b.add(mesh([part(ball(.55, 2), coat, [0, 1.18, .28], [0, 0, 0], [.82, .92, 1.1]), part(ball(.55, 2), coat, [0, 1.2, -.42], [0, 0, 0], [.84, .92, 1.1]), part(cyl(.42, .42, .8, 9), coat, [0, 1.17, -.07], [Math.PI / 2, 0, 0], [1, 1, 1.12])], mat));
-  J.neck = joint(b, 0, 1.38, .62); const n = [part(cyl(.17, .32, .95, 8), coat, [0, .4, .16], [.42, 0, 0], [.8, 1, 1.1])]; for (let i = 0; i < 6; i++) n.push(part(box(.09, .24, .2), mane, [0, .02 + i * .16, -.17 + i * .07], [.42, 0, 0])); J.neck.add(mesh(n, mat));
-  J.head = joint(J.neck, 0, .86, .36); const h = [part(ball(.21), coat, [0, 0, 0], [0, 0, 0], [.85, 1, 1.1]), part(box(.2, .24, .46), coat, [0, -.1, .3], [.3, 0, 0]), part(ball(.13), sock, [0, -.19, .52], [0, 0, 0], [.9, .9, .9]), part(box(.1, .2, .16), mane, [0, .19, .1], [.5, 0, 0])];
-  for (const s of [-1, 1]) h.push(part(cone(.055, .18, 5), coat, [s * .1, .25, -.03], [0, 0, -s * .15]), part(ball(.038), '#1d1a20', [s * .16, .03, .13]), part(ball(.02), '#3a2a28', [s * .06, -.17, .63])); J.head.add(mesh(h, mat));
-  for (const [x, z] of [[.24, .52], [-.24, .52], [.25, -.7], [-.25, -.7]]) { const l = joint(b, x, .95, z); l.add(mesh([part(cyl(.13, .085, .52, 7), coat, [0, -.22, 0])], mat)); const k = joint(l, 0, -.47, 0); k.add(mesh([part(cyl(.075, .06, .38, 6), sock, [0, -.18, 0]), part(cyl(.075, .1, .12, 7), '#2f2824', [0, -.42, .01])], mat)); J.legs.push(l); J.shins.push(k); }
-  J.tail = joint(b, 0, 1.42, -.98); J.tail.add(mesh([part(ball(.11), mane, [0, -.02, -.05]), part(ball(.13), mane, [0, -.38, -.13], [.15, 0, 0], [.8, 2.9, .8])], mat));
-  J.saddle = joint(b, 0, 0, 0); J.saddle.add(mesh([part(cyl(.47, .47, .62, 10), '#c4553a', [0, 1.17, -.07], [Math.PI / 2, 0, 0], [1, 1, 1.1]), part(ball(.27), '#6b3f25', [0, 1.62, -.07], [0, 0, 0], [1, .42, 1.35]), part(ball(.1), '#6b3f25', [0, 1.74, .22]), part(cyl(.485, .485, .07, 10), '#5a3320', [0, 1.17, .1], [Math.PI / 2, 0, 0], [1, 1, 1.1])], mat)); return J;
-}
 MAKE.bones = function () {
   const mat = toon(), g = new THREE.Group(), b = joint(g, 0, .85, 0), W = '#e6e0c8', D = '#b9b196', bow = Math.random() < .45;
   const t = [part(cyl(.04, .05, .62, 6), D, [0, .28, 0]), part(ball(.14), W, [0, 0, 0], [0, 0, 0], [1.3, .7, .9])]; for (let i = 0; i < 4; i++) t.push(part(new THREE.TorusGeometry(.19 - i * .018, .028, 4, 10), W, [0, .52 - i * .1, 0], [Math.PI / 2, 0, 0], [1, .75, 1])); t.push(part(box(.42, .06, .1), W, [0, .58, 0]), part(box(.4, .22, .03), '#7a2f3a', [0, -.12, .1])); b.add(mesh(t, mat));

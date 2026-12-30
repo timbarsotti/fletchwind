@@ -20,7 +20,7 @@ function vnoise(x, z) {
 function fbm(x, z, o = 4) { let a = .5, s = 0, t = 0; for (; o--;) { s += a * vnoise(x, z); t += a; a *= .5; x = x * 2.03 + 17; z = z * 2.03 + 31; } return s / t; }
 
 // ---------- layout ----------
-const SIZE = 820, SEG = 340, CELL = SIZE / SEG, HALF = SIZE / 2, N1 = SEG + 1;
+const SIZE = 1640, SEG = 680, CELL = SIZE / SEG, HALF = SIZE / 2, N1 = SEG + 1;
 const PLACES = {
   village: { name: 'Fletchwind', sub: 'Home of the bow', x: 0, z: 0, r: 62 },
   mill: { name: 'Millfield', sub: 'Gloops in the wheat', x: -105, z: 80, r: 38 },
@@ -29,46 +29,72 @@ const PLACES = {
   quarry: { name: 'Greywedge Quarry', sub: 'The stones are moving', x: 105, z: -120, r: 32 },
   bay: { name: 'Mirefang Bay', sub: 'Mind the deep water', x: -20, z: 172, r: 36 },
   peak: { name: 'Hoarpeak', sub: 'Roost of Hoarwing', x: -130, z: -225, r: 40 },
-  caldera: { name: 'Cinder Caldera', sub: 'Throne of Cinderjaw', x: 215, z: -190, r: 44 }
+  caldera: { name: 'Cinder Caldera', sub: 'Throne of Cinderjaw', x: 215, z: -190, r: 44 },
+  oasis: { name: 'Mirrorwater Oasis', sub: 'Shade, and something to drink', x: 478, z: 66, r: 38 },
+  sands: { name: 'The Sunken Pyramid', sub: 'The sand has a sting', x: 590, z: 190, r: 44 },
+  watch: { name: 'Winterwatch', sub: 'A fire, and three walls', x: -30, z: -470, r: 34 },
+  pass: { name: 'Howling Pass', sub: 'Big footprints. Bigger than that', x: -90, z: -620, r: 42 },
+  lagoon: { name: 'Emerald Lagoon', sub: 'The road goes under the leaves', x: -418, z: 118, r: 36 },
+  temple: { name: 'Temple of Vines', sub: 'Yellow eyes in the green', x: -575, z: 215, r: 44 }
 };
+// The three far lands around the home island. r is the radius of each.
+const BIOMES = [
+  { id: 'desert', name: 'Sunscour Desert', sub: 'Dress light, cover up', x: 520, z: 130, r: 215 },
+  { id: 'snow', name: 'Frostspine Mountains', sub: 'Dress warm, or turn back', x: -60, z: -555, r: 215 },
+  { id: 'jungle', name: 'Tanglewild Jungle', sub: 'Hot, wet, and watching you', x: -525, z: 170, r: 215 }
+];
+const POOLS = [[500, 44, 9, 19], [-446, 88, 12, 25]];
 // Cave mouths on the island. Interiors are generated from the seed in caves.js.
 const CAVES = [
   { id: 'hollow', name: 'Whisper Hollow', sub: 'Something drips. Something listens.', x: -62, z: -50, n: 10, seed: 11, pay: 150, rock: '#6d7a68', floor: '#8a8360', glow: '#7df0a0', foes: [['gloop', 5], ['bat', 3], ['skitter', 4]], guard: ['gloop', 2.1] },
   { id: 'tide', name: 'Tidewhisper Cave', sub: 'The sea got here first', x: -75, z: 185, n: 11, seed: 23, pay: 220, rock: '#5f7886', floor: '#aba380', glow: '#62d8ff', foes: [['gloop', 6], ['skitter', 8]], guard: ['skitter', 2.3] },
   { id: 'mine', name: 'Old Greywedge Mine', sub: 'The last shift never left', x: 70, z: -135, n: 13, seed: 37, pay: 320, rock: '#8a847c', floor: '#97866c', glow: '#ffd257', foes: [['bones', 8], ['bat', 4], ['skitter', 4]], guard: ['bones', 1.8] },
   { id: 'frost', name: 'Frostvein Grotto', sub: 'Breath turns to glass', x: -75, z: -140, n: 13, seed: 41, pay: 450, rock: '#86aec8', floor: '#c9dfe8', glow: '#a8ecff', foes: [['shade', 6], ['bones', 5], ['hound', 4]], guard: ['shade', 2] },
-  { id: 'deeps', name: 'Cinder Deeps', sub: 'The mountain is hollow', x: 160, z: -100, n: 15, seed: 59, pay: 700, rock: '#5a444a', floor: '#6b5254', glow: '#ff7a2a', foes: [['bones', 8], ['shade', 6], ['hound', 5]], guard: ['golem', 1] }
+  { id: 'deeps', name: 'Cinder Deeps', sub: 'The mountain is hollow', x: 160, z: -100, n: 15, seed: 59, pay: 700, rock: '#5a444a', floor: '#6b5254', glow: '#ff7a2a', foes: [['bones', 8], ['shade', 6], ['hound', 5]], guard: ['golem', 1] },
+  { id: 'tomb', name: 'Tomb of the Dune King', sub: 'Cool, dark, and not empty', x: 640, z: 60, n: 13, seed: 71, pay: 550, rock: '#c08a58', floor: '#d9b374', glow: '#ffd257', foes: [['stinger', 7], ['bones', 7], ['bat', 3]], guard: ['stinger', 2] },
+  { id: 'glacier', name: 'Heart of the Glacier', sub: 'Blue all the way down', x: -165, z: -520, n: 14, seed: 83, pay: 650, rock: '#7fb2d8', floor: '#dcecf5', glow: '#8fe6ff', foes: [['yeti', 5], ['shade', 6], ['skitter', 5]], guard: ['yeti', 1.7] },
+  { id: 'root', name: 'Rootmaw', sub: 'The trees drink here', x: -600, z: 75, n: 13, seed: 97, pay: 550, rock: '#5f6b42', floor: '#6b5a3c', glow: '#b6ff6a', foes: [['panther', 6], ['skitter', 7], ['gloop', 4]], guard: ['panther', 1.8] }
 ];
 const APPLES = [[44, 38], [52, 48], [-58, 30], [-40, 50], [85, 70], [-30, 60], [22, 70], [62, -40], [-20, -70], [140, 60]];
 const HOME = { x: 23, z: 33, r: Math.atan2(-23, -33) };
 const GARDEN = { r: HOME.r, hw: 4.6, hd: 2.8, x: HOME.x + 8.9 * Math.cos(HOME.r), z: HOME.z - 8.9 * Math.sin(HOME.r) };
 const inGarden = (x, z, m = 0) => { const dx = x - GARDEN.x, dz = z - GARDEN.z, c = Math.cos(GARDEN.r), s = Math.sin(GARDEN.r); return Math.abs(dx * c - dz * s) < GARDEN.hw + m && Math.abs(dx * s + dz * c) < GARDEN.hd + m; };
+const SHELTER = { x: -52, z: 13, r: 1.75 };
 let inside = null; // the cave or room the player is in, or null outdoors
-const FLAT = [[0, 0, 60, 88, 10], [58, 6, 30, 54, 10], [-105, 80, 30, 52, 12], [115, 100, 32, 58, 9], [-155, -55, 26, 48, 17], [105, -120, 26, 38, 7], [-20, 166, 17, 34, 2.2], [-130, -225, 29, 46, 84], [215, -190, 34, 48, 42]];
+const FLAT = [[0, 0, 60, 88, 10], [58, 6, 30, 54, 10], [-105, 80, 30, 52, 12], [115, 100, 32, 58, 9], [-155, -55, 26, 48, 17], [105, -120, 26, 38, 7], [-20, 166, 17, 34, 2.2], [-130, -225, 29, 46, 84], [215, -190, 34, 48, 42],
+  [478, 66, 24, 52, 5], [590, 190, 28, 56, 8], [-30, -470, 22, 50, 30], [-90, -620, 28, 58, 58], [-418, 118, 20, 44, 5], [-575, 215, 28, 56, 12]];
 const ROADS = [
   [[0, 0], [4, 40], [-10, 110], [-20, 166]], [[4, 40], [50, 72], [115, 100]], [[0, 0], [-30, 22], [-105, 80]], [[0, 0], [-40, -12], [-155, -55]],
-  [[0, 0], [18, -36], [60, -85], [105, -120]], [[-155, -55], [-190, -120], [-172, -185], [-130, -225]], [[105, -120], [150, -128], [178, -150], [215, -190]], [[0, 0], [28, 6]]
+  [[0, 0], [18, -36], [60, -85], [105, -120]], [[-155, -55], [-190, -120], [-172, -185], [-130, -225]], [[105, -120], [150, -128], [178, -150], [215, -190]], [[0, 0], [28, 6]],
+  [[50, 72], [90, 152], [190, 165], [320, 112], [478, 70], [590, 190]], [[18, -36], [2, -110], [-8, -200], [-4, -330], [-30, -470], [-90, -620]], [[-122, 84], [-200, 112], [-320, 126], [-418, 122], [-500, 132], [-575, 215]]
 ];
 
 const scene = new THREE.Scene();
-const H = new Float32Array(N1 * N1), ROAD = new Float32Array(N1 * N1).fill(99), COL = new Float32Array(N1 * N1 * 3), DENS = new Float32Array(N1 * N1);
+const H = new Float32Array(N1 * N1), ROAD = new Float32Array(N1 * N1).fill(99), COL = new Float32Array(N1 * N1 * 3), DENS = new Float32Array(N1 * N1), BIO = new Float32Array(N1 * N1 * 3);
+const edgeNoise = (x, z) => (fbm(x * .012 + 9, z * .012, 3) - .5) * 80, bioDist = (b, x, z, n) => Math.hypot(x - b.x, z - b.z) + n * .7, bioWeight = (b, x, z, n) => smooth(b.r + 60, b.r + 5, bioDist(b, x, z, n));
 
 function baseHeight(x, z) {
+  const en = edgeNoise(x, z), [D, N, J] = BIOMES; let land = smooth(392, 312, Math.hypot(x, z) + en); for (const b of BIOMES) land = Math.max(land, smooth(b.r + 40, b.r - 25, bioDist(b, x, z, en)));
+  if (land <= 0) return -16;
   let h = 5 + fbm(x * .009 + 5, z * .009 + 2, 4) * 15;
   const dS = Math.hypot(x + 130, z + 225), dV = Math.hypot(x - 215, z + 190);
   const rough = fbm(x * .035, z * .035, 4);
   h += 74 * smooth(122, 24, dS) * (.86 + .28 * rough) + 52 * smooth(128, 50, dV) * (.8 + .4 * rough);
   h = lerp(h, -10, smooth(62, 26, Math.hypot(x + 20, z - 240)));
   h = lerp(h, -9, smooth(44, 20, Math.abs(x + 20 - Math.sin(z * .03) * 8)) * smooth(236, 262, z));
-  const r = Math.hypot(x, z) + (fbm(x * .012 + 9, z * .012, 3) - .5) * 80;
-  h = lerp(h, -16, smooth(312, 392, r));
+  const wd = bioWeight(D, x, z, en), ws = bioWeight(N, x, z, en), wj = bioWeight(J, x, z, en);
+  if (wd > 0) { const mesa = smooth(.68, .75, vnoise(x * .016 + 3, z * .016 + 7)); h = lerp(h, 5 + fbm(x * .01, z * .01, 2) * 7 + Math.pow(1 - Math.abs(Math.sin(x * .022 + z * .038 + fbm(x * .006, z * .006, 2) * 7)), 1.5) * 8 * (1 - mesa) + mesa * 22, wd); }
+  if (ws > 0) { const rg = 1 - Math.abs(2 * fbm(x * .0085 + 3, z * .0085 + 8, 4) - 1); h = lerp(h, 9 + 66 * Math.pow(rg, 3.2) * smooth(N.r + 15, N.r - 85, bioDist(N, x, z, en)) + rough * 13, ws); }
+  if (wj > 0) { h = lerp(h, 4 + fbm(x * .013 + 2, z * .013, 4) * 21, wj); h = lerp(h, -2.2, smooth(17, 7, Math.abs(x + 470 - 45 * Math.sin(z * .02))) * smooth(75, 100, z) * wj); }
+  h = lerp(-16, h, land);
   for (const [fx, fz, a, b, fh] of FLAT) h = lerp(h, fh, smooth(b, a, Math.hypot(x - fx, z - fz)));
+  for (const [px, pz, a, b] of POOLS) h = lerp(h, -2.8, smooth(b, a, Math.hypot(x - px, z - pz)));
   return h;
 }
 for (const c of CAVES) c.h = Math.max(3, baseHeight(c.x, c.z));
 for (const c of CAVES) FLAT.push([c.x, c.z, 8, 20, c.h]);
 (function buildHeights() {
-  for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) H[j * N1 + i] = baseHeight(-HALF + i * CELL, -HALF + j * CELL);
+  for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) { const x = -HALF + i * CELL, z = -HALF + j * CELL, q = j * N1 + i; H[q] = baseHeight(x, z); if (Math.abs(x) + Math.abs(z) > 240) { const n = edgeNoise(x, z); for (let k = 0; k < 3; k++) BIO[q * 3 + k] = bioWeight(BIOMES[k], x, z, n); } }
   const rh = new Float32Array(N1 * N1);
   for (const road of ROADS) {
     const pts = [];
@@ -97,6 +123,9 @@ function heightAt(x, z) {
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 const grid = (arr, x, z) => arr[clamp(Math.round((z + HALF) / CELL), 0, SEG) * N1 + clamp(Math.round((x + HALF) / CELL), 0, SEG)];
+const bioAt = (x, z) => { if (x > 1000) return [0, 0, 0]; const q = (clamp(Math.round((z + HALF) / CELL), 0, SEG) * N1 + clamp(Math.round((x + HALF) / CELL), 0, SEG)) * 3; return [BIO[q], BIO[q + 1], BIO[q + 2]]; }; // desert, snow, jungle: 0 to 1
+const bioName = (x, z) => { const w = bioAt(x, z), k = w.findIndex(v => v > .5); return k < 0 ? 'green' : BIOMES[k].id; };
+const keepIn = p => { if (p.x < 1000) { p.x = clamp(p.x, 14 - HALF, HALF - 14); p.z = clamp(p.z, 14 - HALF, HALF - 14); } };
 const slopeAt = (x, z) => { const e = 1.2; return [(heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)]; };
 
 // ---------- shared uniforms and materials ----------
@@ -165,6 +194,7 @@ let heightTex, colorTex;
 (function buildTerrain() {
   const pos = new Float32Array(N1 * N1 * 3), idx = new Uint32Array(SEG * SEG * 6), C = h => new THREE.Color(h);
   const g1 = C('#86b545'), g2 = C('#5f9a45'), g3 = C('#b3bd58'), sand = C('#ead9a4'), rock = C('#8d8a80'), snow = C('#f3f8fb'), ash = C('#51434a'), ash2 = C('#332a33'), dirt = C('#cfae7c'), wheat = C('#e2bd4f'), stone = C('#a7a396'), c = C('#fff');
+  const dune1 = C('#ecd09a'), dune2 = C('#dcb06a'), red = C('#b9714a'), ice = C('#dfeaf3'), slate = C('#8792a0'), jun1 = C('#4c8f3c'), jun2 = C('#35763a'), jun3 = C('#7fae45');
   for (let j = 0, q = 0; j < N1; j++) for (let i = 0; i < N1; i++, q++) {
     const x = -HALF + i * CELL, z = -HALF + j * CELL, h = H[q], n = fbm(x * .02 + 40, z * .02, 3), n2 = vnoise(x * .11, z * .11);
     pos.set([x, h, z], q * 3);
@@ -178,14 +208,18 @@ let heightTex, colorTex;
     mixIn(stone, smooth(38, 28, Math.hypot(x - 105, z + 120)));
     mixIn(rock, smooth(.83, .7, ny));
     mixIn(snow, smooth(34, 46, h + n * 12) * smooth(135, 100, dS) * smooth(.5, .72, ny));
-    mixIn(dirt, smooth(4.2, 1.9, ROAD[q] + n2 * 1.3) * (dV < 90 || dS < 70 ? .35 : .9));
+    const wd = BIO[q * 3], ws = BIO[q * 3 + 1], wj = BIO[q * 3 + 2] * smooth(1.6, 3, h);
+    if (wd > 0) { mixIn(n2 > .5 ? dune1 : dune2, wd); mixIn(red, wd * smooth(.86, .72, ny)); const wet = Math.min(...POOLS.map(p => Math.hypot(x - p[0], z - p[1]))); if (wet < 40) mixIn(g1, wd * smooth(30, 21, wet + n2 * 5) * smooth(.8, 1.6, h), 1); }
+    if (ws > 0 && h > .6) { mixIn(snow, ws, .05); mixIn(ice, ws * n2 * .5, .05); mixIn(slate, ws * smooth(.68, .5, ny + n * .1)); }
+    if (wj > 0) { mixIn(jun2, wj, 1.35); c.lerp(jun1, wj * smooth(.4, .6, n)).lerp(jun3, wj * smooth(.6, .85, n2) * .5); mixIn(rock, wj * smooth(.75, .6, ny)); }
+    mixIn(dirt, smooth(4.2, 1.9, ROAD[q] + n2 * 1.3) * (dV < 90 || dS < 70 ? .35 : .9) * (1 - ws * .55));
     if (Math.hypot(x, z) < 10) mixIn(dirt, .8);
     COL.set([c.r, c.g, c.b], q * 3); DENS[q] = inGarden(x, z, .8) ? 0 : den * (Math.hypot(x, z) < 46 ? .64 : 1) * smooth(1.8, 3, h);
   }
   for (let j = 0, o = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) { const a = j * N1 + i, b = a + 1, d = a + N1, e = d + 1; idx.set([a, d, b, b, d, e], o); o += 6; }
   // tiles let the renderer skip ground that is behind the camera
   const whole = new THREE.BufferGeometry(); whole.setAttribute('position', new THREE.BufferAttribute(pos, 3)); whole.setAttribute('color', new THREE.BufferAttribute(COL, 3)); whole.setIndex(new THREE.BufferAttribute(idx, 1)); whole.computeVertexNormals();
-  const tm = new THREE.MeshLambertMaterial({ vertexColors: true }), K = 4, W = SEG / K;
+  const tm = new THREE.MeshLambertMaterial({ vertexColors: true }), K = 8, W = SEG / K;
   for (let a = 0; a < K; a++) for (let b = 0; b < K; b++) {
     const t = new Uint32Array(W * W * 6); let o = 0;
     for (let j = a * W; j < (a + 1) * W; j++) { const s = (j * SEG + b * W) * 6; t.set(idx.subarray(s, s + W * 6), o); o += W * 6; }
@@ -228,7 +262,7 @@ vec4 mv=viewMatrix*vec4(wp,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
 
 // ---------- sea ----------
 const sea = (function () {
-  const g = new THREE.PlaneGeometry(2600, 2600, 1, 1).rotateX(-Math.PI / 2);
+  const g = new THREE.PlaneGeometry(3600, 3600, 1, 1).rotateX(-Math.PI / 2);
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...U, hT: { value: heightTex } },
     vertexShader: 'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
@@ -262,12 +296,14 @@ const SKY = [ // time, zenith, horizon, sun colour, sun strength, ambient streng
   [0, '#0a1b3f', '#27426b', '#9fbcff', 1.1, 1.25, 1], [.2, '#0a1b3f', '#27426b', '#9fbcff', 1.1, 1.25, 1], [.26, '#4a78b8', '#f5b48c', '#ffc58c', 1.9, 1.4, .3], [.35, '#2f8fd6', '#c2e6ee', '#fff0cf', 3, 1.9, 0],
   [.64, '#2f8fd6', '#c2e6ee', '#fff0cf', 3, 1.9, 0], [.74, '#4668ad', '#ffae72', '#ffb16b', 2.4, 1.5, .1], [.81, '#1a2a5c', '#7a6a93', '#b7b4ee', 1.1, 1.25, .8], [1, '#0a1b3f', '#27426b', '#9fbcff', 1.1, 1.25, 1]
 ].map(k => [k[0], ...k.slice(1, 4).map(c => new THREE.Color(c)), ...k.slice(4)]);
+const haze = [0, 0, 0], hazeC = new THREE.Color(); // how much of each far land is in the air
 function setTime(t, focus) {
   t %= 1; let i = 0; while (i < SKY.length - 2 && t > SKY[i + 1][0]) i++;
   const a = SKY[i], b = SKY[i + 1], k = clamp((t - a[0]) / (b[0] - a[0])), a0 = (t - .25) * TAU;
   U.uZen.value.lerpColors(a[1], b[1], k); U.uHor.value.lerpColors(a[2], b[2], k); U.uSunC.value.lerpColors(a[3], b[3], k); U.uNight.value = lerp(a[6], b[6], k);
   U.uFogC.value.copy(U.uHor.value); scene.fog.color.copy(U.uHor.value);
   scene.fog.near = U.uFogN.value = 90; scene.fog.far = U.uFogF.value = 520;
+  if (!inside) { const w = bioAt(focus.x, focus.z), day = 1 - U.uNight.value * .8; for (let k = 0; k < 3; k++) { haze[k] = lerp(haze[k], w[k], .02); if (haze[k] < .005) continue; hazeC.set(['#f3d9a6', '#e3eef7', '#a9cfa0'][k]).multiplyScalar(lerp(.22, 1, day)); for (const c of [U.uHor.value, U.uFogC.value, scene.fog.color]) c.lerp(hazeC, haze[k] * .6); scene.fog.near = U.uFogN.value = lerp(scene.fog.near, [70, 45, 30][k], haze[k]); scene.fog.far = U.uFogF.value = lerp(scene.fog.far, [470, 380, 300][k], haze[k]); } }
   const d = U.uSun.value.set(Math.cos(a0) * .8, Math.sin(a0), .45).normalize(); if (d.y < 0) d.multiplyScalar(-1); if (d.y < .16) { d.y = .16; d.normalize(); }
   sun.color.copy(U.uSunC.value); sun.intensity = lerp(a[4], b[4], k); hemi.intensity = lerp(a[5], b[5], k); hemi.color.copy(U.uHor.value).lerp(new THREE.Color('#fff'), .35);
   const L = U.uLight.value, s = sun.intensity * clamp(d.y + .15) / Math.PI, am = hemi.intensity / Math.PI * .9; L.setRGB(hemi.color.r * am + sun.color.r * s, hemi.color.g * am + sun.color.g * s, hemi.color.b * am + sun.color.b * s);
@@ -275,17 +311,19 @@ function setTime(t, focus) {
 }
 
 // ---------- scattered props ----------
-function scatter(parts, list, shadow = true) { // list of [x,y,z,scale,rot]; one instanced mesh per tile
-  const g = merge(parts), tiles = new Map();
-  for (const it of list) { const k = Math.floor(it[0] / 170) + ',' + Math.floor(it[2] / 170); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(it); }
-  for (const l of tiles.values()) { const im = new THREE.InstancedMesh(g, MAT, l.length); l.forEach((t, i) => im.setMatrixAt(i, _m.compose(new V3(t[0], t[1], t[2]), _q.setFromEuler(_e.set(0, t[4], 0)), new V3(t[3], t[3], t[3])))); im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); }
+const tilesAll = []; // every tile of scenery, so far ones can be skipped
+function cullScenery(p) { for (const t of tilesAll) { const s = t.im.boundingSphere; t.im.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < t.far; } }
+function scatter(parts, list, shadow = true, far = shadow ? 360 : 150) { // list of [x,y,z,scale,rot]; one instanced mesh per tile
+  const g = merge(parts), tiles = new Map(), T = far < 100 ? 50 : far < 200 ? 85 : 170;
+  for (const it of list) { const k = Math.floor(it[0] / T) + ',' + Math.floor(it[2] / T); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(it); }
+  for (const l of tiles.values()) { const im = new THREE.InstancedMesh(g, MAT, l.length); l.forEach((t, i) => im.setMatrixAt(i, _m.compose(new V3(t[0], t[1], t[2]), _q.setFromEuler(_e.set(0, t[4], 0)), new V3(t[3], t[3], t[3])))); im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); tilesAll.push({ im, far }); }
 }
 const outside = (x, z, m) => Object.values(PLACES).every(p => Math.hypot(x - p.x, z - p.z) > p.r + m) && Math.hypot(x - 58, z - 6) > 46 && CAVES.every(c => Math.hypot(x - c.x, z - c.z) > 11 + m) && APPLES.every(a => Math.hypot(x - a[0], z - a[1]) > 5);
 (function plant() {
   const oak = [[], []], pine = [], dead = [], rocks = [], flowers = [[], [], []], bushes = [], shroom = [];
   for (let k = 0; k < 6500; k++) {
     const x = (srand() - .5) * 700, z = (srand() - .5) * 700, h = heightAt(x, z), [sx, sz] = slopeAt(x, z), sl = Math.hypot(sx, sz), road = grid(ROAD, x, z), f = fbm(x * .014 + 80, z * .014, 3), r = srand(), sc = .8 + srand() * .6, it = [x, h - .12, z, sc, srand() * TAU];
-    if (h < 2.6 || road < 5 || inGarden(x, z, 1) || Math.hypot(x - 17, z + 3) < 5.5) continue;
+    if (h < 2.6 || road < 5 || inGarden(x, z, 1) || Math.hypot(x - 17, z + 3) < 5.5 || Math.hypot(x - SHELTER.x, z - SHELTER.z) < 15 || bioAt(x, z).some(w => w > .35)) continue;
     const dV = Math.hypot(x - 215, z + 190), dS = Math.hypot(x + 130, z + 225), out = outside(x, z, 0);
     if (r < .035 && out) { rocks.push([x, h - .1, z, .5 + srand() * 1.6, it[4]]); addCircle(x, z, rocks.at(-1)[3] * .85, rocks.at(-1)[3] * 1.1); continue; }
     if (sl > .75) continue;
