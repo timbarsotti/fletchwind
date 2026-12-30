@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fletchwind archery</title>
+<meta name="claude:search" content="A 3D open-world archery adventure game played in the browser. You learn the bow from a friendly village master on fixed, sliding and flying targets, then roam an island, take monster and dragon hunts from villagers for coins, and buy better bows and arrows. Design your own archer, tame and ride horses, explore caves with a headlamp, sleep in your cottage, buy armour and healing potions, and watch out after dark. Soft cel-shaded hills, sea, snow peak and volcano. Similar to open-air fantasy adventure games with climbing, gliding and a stamina ring.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Marcellus&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="title">
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="hud" aria-live="off">
+  <div id="vitals">
+    <div id="hearts" aria-label="Health"></div>
+    <div id="purse"><i class="coin"></i><b id="coins">0</b><span id="def" hidden><svg viewBox="0 0 24 24" aria-label="Armour"><path d="M12 1 3 5v7c0 6 4 9 9 11 5-2 9-5 9-11V5z" fill="#a9c4cc"/></svg><b id="defT"></b></span></div>
+    <div id="clock"><i></i><span id="clockT"></span></div>
+  </div>
+  <div id="corner">
+    <canvas id="mini" width="300" height="300" aria-label="Minimap"></canvas>
+    <div id="goal"><b id="goalT"></b><span id="goalS"></span></div>
+  </div>
+  <div id="boss" hidden><b id="bossN"></b><div class="bar"><i id="bossF"></i></div><span id="bossH"></span></div>
+  <svg id="lead" aria-hidden="true"><path id="leadL"/><g id="leadM"><circle class="b" r="13"/><circle r="13"/><circle class="d" r="3"/></g></svg>
+  <div id="cross"><i></i><svg viewBox="0 0 60 60"><circle id="drawRing" cx="30" cy="30" r="24" pathLength="100"/></svg></div>
+  <svg id="stam" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="15"/><circle id="stamF" cx="20" cy="20" r="15" pathLength="100"/></svg>
+  <div id="way" hidden><i></i><span id="wayD"></span></div>
+  <div id="place"><b id="placeN"></b><span id="placeS"></span></div>
+  <div id="toasts"></div>
+  <div id="pops"></div>
+  <button id="prompt" hidden><kbd>E</kbd><span id="promptT"></span><span id="promptH" hidden><kbd>H</kbd> Feed</span></button>
+  <div id="bag" hidden></div>
+  <button id="quiver" aria-label="Switch arrow type"></button>
+  <div id="vig"></div>
+</div>
+
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <button id="tDraw">Draw</button><button id="tJump">Jump</button><button id="tDodge">Dodge</button>
+  <button id="tDrink">Potion</button><button id="tLamp">Lamp</button><button id="tHorse">Horse</button>
+  <button id="tMap">Map</button><button id="tPause">Menu</button>
+</div>
+
+<div id="talk" hidden role="dialog" aria-label="Conversation">
+  <b id="talkN"></b><p id="talkP"></p><div id="talkB"></div>
+</div>
+
+<section id="shop" class="panel" hidden role="dialog" aria-label="Pella's bow shop">
+  <header><h2 id="shopH">Pella's bow shop</h2><div class="purse"><i class="coin"></i><b id="shopC">0</b></div><button id="shopX">Close</button></header>
+  <div id="shopL"></div>
+</section>
+
+<section id="map" class="panel" hidden role="dialog" aria-label="Island map">
+  <header><h2>The island</h2><button id="mapHome">Return to village</button><button id="mapX">Close</button></header>
+  <canvas id="big" width="900" height="900"></canvas>
+</section>
+
+<section id="pause" class="panel" hidden role="dialog" aria-label="Paused">
+  <header><h2>Paused</h2></header>
+  <div class="rows">
+    <button id="resume" class="go">Resume</button>
+    <label>Look speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+    <label>Sound <input id="vol" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+    <label>Music <input id="mus" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+    <label class="chk"><input id="inv" type="checkbox"> Invert vertical look</label>
+    <label class="chk"><input id="guide" type="checkbox"> Always show the arrow's arc</label>
+    <label class="chk"><input id="leadOn" type="checkbox"> Show the lead marker on moving targets</label>
+    <div class="keys" id="keys2"></div>
+  </div>
+</section>
+
+<section id="fall" class="panel" hidden role="dialog"><header><h2 id="fallT"></h2></header><p id="fallP"></p><button id="fallB" class="go">Continue</button></section>
+
+<section id="design" hidden role="dialog" aria-label="Design your archer">
+  <h2>Your archer</h2>
+  <label class="name">Name <input id="dName" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Optional"></label>
+  <div id="dRows"></div>
+  <p class="hint">Drag the picture to turn around.</p>
+  <div class="acts"><button id="dDone" class="go">Done</button><button id="dRand">Surprise me</button><button id="dBack">Cancel</button></div>
+</section>
+<div id="fade"></div>
+
+<main id="start">
+  <div>
+    <h1>Fletchwind</h1>
+    <p>Learn the bow from old Wren, then go where the village needs you. There are dragons.</p>
+    <div class="acts"><button id="play" class="go" disabled>Loading the island</button><button id="fresh" hidden>Start over</button></div>
+    <p id="err" role="alert"></p>
+    <div class="keys" id="keys1"></div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js" onerror="play.textContent='Cannot load';err.textContent='The 3D library did not load. Check your internet connection, then reload.'"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/foes.js"></script>
+<script src="js/caves.js"></script>
+<script src="js/life.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
