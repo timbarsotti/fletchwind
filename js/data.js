@@ -22,7 +22,8 @@ const FOES = {
   hound: { name: 'Thornhound', plural: 'thornhounds', hp: 44, coins: 8, at: 'pasture', n: 4, dmg: 2, weak: 'fire' },
   bat: { name: 'Duskwing', plural: 'duskwings', hp: 30, coins: 9, at: 'ruins', n: 6, dmg: 1, weak: 'fire' },
   golem: { name: 'Greywedge', plural: 'the stone golem', hp: 340, coins: 45, at: 'quarry', n: 1, dmg: 3, boss: 1, weak: 'bomb', hint: 'Shoot the glowing crystals, front and back' },
-  mire: { name: 'Mirefang', plural: 'Mirefang', hp: 420, coins: 80, at: 'bay', n: 1, dmg: 2, boss: 1, dragon: 1, resist: 'none', look: { body: '#2f8f86', belly: '#cfe8b0', wing: '#5fc4a8', spike: '#f0c75a', eye: '#ffe14a', glow: '#6ff0ff', scale: 1.05 }, shot: { color: '#58d6f5', speed: 22, n: 3 }, R: 27, up: 12, wake: 52 },
+  // stay: seconds you must keep away, without hitting it, before it gives up the fight and heals
+  mire: { name: 'Mirefang', plural: 'Mirefang', hp: 420, coins: 80, at: 'bay', n: 1, dmg: 2, boss: 1, dragon: 1, resist: 'none', look: { body: '#2f8f86', belly: '#cfe8b0', wing: '#5fc4a8', spike: '#f0c75a', eye: '#ffe14a', glow: '#6ff0ff', scale: 1.05 }, shot: { color: '#58d6f5', speed: 22, n: 3 }, R: 27, up: 12, wake: 52, stay: 30 },
   frost: { name: 'Hoarwing', plural: 'Hoarwing', hp: 1050, coins: 130, at: 'peak', n: 1, dmg: 3, boss: 1, dragon: 1, weak: 'fire', resist: 'ice', look: { body: '#a9cfe8', belly: '#f4fbff', wing: '#6f9fd8', spike: '#eafcff', eye: '#ff5b8a', glow: '#bff4ff', scale: 1.25 }, shot: { color: '#c8f6ff', speed: 27, n: 4 }, R: 26, up: 13 },
   ember: { name: 'Cinderjaw', plural: 'Cinderjaw', hp: 2200, coins: 250, at: 'caldera', n: 1, dmg: 4, boss: 1, dragon: 1, weak: 'ice', resist: 'fire', look: { body: '#7d2430', belly: '#f0a04a', wing: '#c8402f', spike: '#2b2228', eye: '#ffe14a', glow: '#ffb12e', scale: 1.5 }, shot: { color: '#ff7a1f', speed: 25, n: 5, burn: 1 }, R: 28, up: 15 }
 };
